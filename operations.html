@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>車両運用一覧 | Rail Info Hub</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: #f5f6fa;
+    color: #222;
+}
+
+header {
+    background: #174a78;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin-bottom: 0;
+}
+
+nav {
+    background: #123957;
+    padding: 15px;
+    text-align: center;
+}
+
+nav a {
+    color: white;
+    margin: 0 10px;
+    text-decoration: none;
+}
+
+main {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+h2 {
+    border-bottom: 2px solid #174a78;
+    padding-bottom: 10px;
+}
+
+.search-box {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+}
+
+.search-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.search-item label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+.search-item input,
+.search-item select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+
+.table-box {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 12px;
+    text-align: center;
+}
+
+th {
+    background: #174a78;
+    color: white;
+}
+
+tr:nth-child(even) {
+    background: #f3f7fb;
+}
+
+.status-confirmed {
+    color: #16803c;
+    font-weight: bold;
+}
+
+.status-estimated {
+    color: #b36b00;
+    font-weight: bold;
+}
+
+.status-unknown {
+    color: #777;
+}
+
+.detail-button {
+    background: #174a78;
+    color: white;
+    border: none;
+    padding: 7px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.detail-row td {
+    background: #edf4fb;
+    text-align: left;
+    padding: 18px;
+}
+
+.detail-row ul {
+    margin: 10px 0;
+    padding-left: 25px;
+}
+
+@media (max-width: 700px) {
+    .search-grid {
+        grid-template-columns: 1fr;
+    }
+
+    main {
+        margin: 15px auto;
+        padding: 10px;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Rail Info Hub</h1>
+    <p>鉄道車両運用情報共有サイト</p>
+</header>
+
+<nav>
+    <a href="index.html">ホーム</a>
+    <a href="operations.html">運用情報</a>
+    <a href="#">編成情報</a>
+    <a href="#">運用検索</a>
+    <a href="#">ログイン</a>
+</nav>
+
+<main>
+
+<h2>車両運用一覧</h2>
+
+<section class="search-box">
+
+    <div class="search-grid">
+
+        <div class="search-item">
+            <label for="operationDate">運行日</label>
+            <input type="date" id="operationDate">
+        </div>
+
+        <div class="search-item">
+            <label for="company">鉄道会社</label>
+            <select id="company">
+                <option value="">すべて</option>
+                <option value="JR東海">JR東海</option>
+                <option value="名鉄">名鉄</option>
+                <option value="近鉄">近鉄</option>
+                <option value="名古屋市営地下鉄">名古屋市営地下鉄</option>
+            </select>
+        </div>
+
+        <div class="search-item">
+            <label for="line">路線</label>
+            <select id="line">
+                <option value="">すべて</option>
+            </select>
+        </div>
+
+        <div class="search-item">
+            <label for="keyword">キーワード検索</label>
+            <input
+                type="search"
+                id="keyword"
+                placeholder="運用番号・編成・列車番号">
+        </div>
+
+    </div>
+
+</section>
+
+<section class="table-box">
+
+<table>
+    <thead>
+        <tr>
+            <th>運用番号</th>
+            <th>鉄道会社</th>
+            <th>路線</th>
+            <th>編成番号</th>
+            <th>情報状態</th>
+            <th>詳細</th>
+        </tr>
+    </thead>
+
+    <tbody id="operationTable"></tbody>
+</table>
+
+<p id="resultCount"></p>
+
+</section>
+
+</main>
+
+<script>
+// ========================================
+// サンプルデータ（架空の運用情報）
+// ========================================
+
+const operations = [
+    {
+        id: 1,
+        date: "2026-12-22",
+        company: "JR東海",
+        line: "東海道本線",
+        operation: "A01",
+        formation: "B01",
+        status: "確認済み",
+        trains: ["100F", "200F", "300F"]
+    },
+    {
+        id: 2,
+        date: "2026-12-22",
+        company: "JR東海",
+        line: "中央本線",
+        operation: "A02",
+        formation: "C01",
+        status: "推定",
+        trains: ["400M", "500M"]
+    },
+    {
+        id: 3,
+        date: "2026-12-22",
+        company: "名鉄",
+        line: "名古屋本線",
+        operation: "101",
+        formation: "",
+        status: "未確認",
+        trains: ["600", "700", "800"]
+    },
+    {
+        id: 4,
+        date: "2026-12-22",
+        company: "名古屋市営地下鉄",
+        line: "東山線",
+        operation: "01",
+        formation: "N101",
+        status: "確認済み",
+        trains: ["101", "103", "105"]
+    }
+];
+
+// ========================================
+// 路線マスター
+// ========================================
+
+const railwayLines = {
+    "JR東海": [
+        "東海道本線",
+        "中央本線",
+        "関西本線"
+    ],
+    "名鉄": [
+        "名古屋本線",
+        "犬山線",
+        "常滑線"
+    ],
+    "近鉄": [
+        "名古屋線"
+    ],
+    "名古屋市営地下鉄": [
+        "東山線",
+        "名城線",
+        "鶴舞線",
+        "桜通線",
+        "名港線",
+        "上飯田線"
+    ]
+};
+
+// ========================================
+// HTML要素
+// ========================================
+
+const dateInput = document.getElementById("operationDate");
+const companySelect = document.getElementById("company");
+const lineSelect = document.getElementById("line");
+const keywordInput = document.getElementById("keyword");
+const tableBody = document.getElementById("operationTable");
+const resultCount = document.getElementById("resultCount");
+
+// ========================================
+// 日付初期設定
+// ========================================
+
+const today = new Date();
+
+const year = today.getFullYear();
+const month = String(today.getMonth() + 1).padStart(2, "0");
+const day = String(today.getDate()).padStart(2, "0");
+
+dateInput.value = `${year}-${month}-${day}`;
+
+// ========================================
+// 路線選択肢の更新
+// ========================================
+
+function updateLines() {
+
+    const company = companySelect.value;
+
+    lineSelect.replaceChildren();
+
+    lineSelect.add(new Option("すべて", ""));
+
+    if (company && railwayLines[company]) {
+
+        railwayLines[company].forEach(line => {
+            lineSelect.add(new Option(line, line));
+        });
+
+    } else {
+
+        Object.values(railwayLines)
+            .flat()
+            .filter((line, index, array) =>
+                array.indexOf(line) === index
+            )
+            .forEach(line => {
+                lineSelect.add(new Option(line, line));
+            });
+
+    }
+
+    renderOperations();
+}
+
+// ========================================
+// 運用一覧表示
+// ========================================
+
+function renderOperations() {
+
+    const date = dateInput.value;
+    const company = companySelect.value;
+    const line = lineSelect.value;
+    const keyword = keywordInput.value.trim().toLowerCase();
+
+    const filtered = operations.filter(item => {
+
+        if (date && item.date !== date) return false;
+
+        if (company && item.company !== company) return false;
+
+        if (line && item.line !== line) return false;
+
+        const searchText = [
+            item.operation,
+            item.formation,
+            ...item.trains
+        ].join(" ").toLowerCase();
+
+        if (keyword && !searchText.includes(keyword)) {
+            return false;
+        }
+
+        return true;
+    });
+
+    tableBody.replaceChildren();
+
+    filtered.forEach(item => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            item.operation,
+            item.company,
+            item.line,
+            item.formation || "未登録",
+            item.status
+        ];
+
+        values.forEach((value, index) => {
+
+            const td = document.createElement("td");
+            td.textContent = value;
+
+            if (index === 4) {
+                if (item.status === "確認済み") {
+                    td.className = "status-confirmed";
+                } else if (item.status === "推定") {
+                    td.className = "status-estimated";
+                } else {
+                    td.className = "status-unknown";
+                }
+            }
+
+            row.appendChild(td);
+        });
+
+        const buttonCell = document.createElement("td");
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "detail-button";
+        button.textContent = "詳細";
+
+        button.addEventListener("click", () => {
+
+            const nextRow = row.nextElementSibling;
+
+            if (nextRow && nextRow.classList.contains("detail-row")) {
+                nextRow.remove();
+                return;
+            }
+
+            const detailRow = document.createElement("tr");
+            detailRow.className = "detail-row";
+
+            const detailCell = document.createElement("td");
+            detailCell.colSpan = 6;
+
+            const title = document.createElement("strong");
+            title.textContent = "担当列車一覧";
+
+            const list = document.createElement("ul");
+
+            item.trains.forEach(train => {
+                const li = document.createElement("li");
+                li.textContent = train;
+                list.appendChild(li);
+            });
+
+            detailCell.append(title, list);
+            detailRow.appendChild(detailCell);
+
+            row.after(detailRow);
+        });
+
+        buttonCell.appendChild(button);
+        row.appendChild(buttonCell);
+
+        tableBody.appendChild(row);
+    });
+
+    resultCount.textContent = `${filtered.length}件の運用を表示しています。`;
+}
+
+// ========================================
+// イベント登録
+// ========================================
+
+dateInput.addEventListener("change", renderOperations);
+companySelect.addEventListener("change", updateLines);
+lineSelect.addEventListener("change", renderOperations);
+keywordInput.addEventListener("input", renderOperations);
+
+// 初期表示
+updateLines();
+</script>
+
+</body>
+</html>
