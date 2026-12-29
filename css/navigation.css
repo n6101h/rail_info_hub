@@ -1,0 +1,54 @@
+/* =====================================
+   Rail Info Hub 共通ナビゲーション
+===================================== */
+
+#globalNav {
+    background: #123957;
+    padding: 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#globalNav a,
+#globalNav button {
+    color: white;
+    text-decoration: none;
+    background: transparent;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+}
+
+#globalNav a:hover,
+#globalNav button:hover {
+    background: #245c88;
+}
+
+#globalNav a:focus-visible,
+#globalNav button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+
+    #globalNav {
+        justify-content: flex-start;
+        gap: 5px;
+    }
+
+    #globalNav a,
+    #globalNav button {
+        padding: 9px 10px;
+        font-size: 13px;
+    }
+
+}
