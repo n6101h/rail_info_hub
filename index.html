@@ -6,7 +6,9 @@
           content="width=device-width, initial-scale=1.0">
 
     <title>Rail Info Hub</title>
-
+    
+    <link rel="stylesheet" href="css/navigation.css">
+    
     <style>
         body {
             margin: 0;
@@ -19,18 +21,6 @@
             color: white;
             padding: 20px;
             text-align: center;
-        }
-
-        nav {
-            background: #123957;
-            padding: 15px;
-            text-align: center;
-        }
-
-        nav a {
-            color: white;
-            margin: 10px;
-            text-decoration: none;
         }
 
         main {
@@ -55,13 +45,7 @@
     <p>鉄道車両運用情報共有サイト</p>
 </header>
 
-<nav>
-    <a href="index.html">ホーム</a>
-    <a href="operations.html">運用情報</a>
-    <a href="#">編成情報</a>
-    <a href="#">運用検索</a>
-    <a href="#">ログイン</a>
-</nav>
+<nav id="globalNav" aria-label="メインメニュー"></nav>
 
 <main>
 
@@ -82,6 +66,10 @@
     <p>現在、サイトを準備しています。</p>
 
 </main>
-
+    
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/navigation.js"></script>
+    
 </body>
 </html>
