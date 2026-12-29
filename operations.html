@@ -245,51 +245,10 @@ tr:nth-child(even) {
     
 <script>
 // ========================================
-// サンプルデータ（架空の運用情報）
+// 運用情報取得
 // ========================================
 
-const operations = [
-    {
-        id: 1,
-        date: "2026-12-22",
-        company: "JR東海",
-        line: "東海道本線",
-        operation: "A01",
-        formation: "B01",
-        status: "確認済み",
-        trains: ["100F", "200F", "300F"]
-    },
-    {
-        id: 2,
-        date: "2026-12-22",
-        company: "JR東海",
-        line: "中央本線",
-        operation: "A02",
-        formation: "C01",
-        status: "推定",
-        trains: ["400M", "500M"]
-    },
-    {
-        id: 3,
-        date: "2026-12-22",
-        company: "名古屋鉄道",
-        line: "名古屋本線",
-        operation: "101",
-        formation: "",
-        status: "未確認",
-        trains: ["600", "700", "800"]
-    },
-    {
-        id: 4,
-        date: "2026-12-22",
-        company: "名古屋市交通局",
-        line: "東山線",
-        operation: "01",
-        formation: "N101",
-        status: "確認済み",
-        trains: ["101", "103", "105"]
-    }
-];
+let operations = [];
 
 // ========================================
 // HTML要素
@@ -383,44 +342,130 @@ async function loadLines() {
 
     renderOperations();
 }
+   
+// ========================================
+// 運用履歴の取得
+// ========================================
 
+async function loadOperations() {
+
+    resultCount.textContent = "運用情報を読み込み中...";
+
+    const { data, error } = await supabaseClient
+        .from("operation_master")
+        .select(`
+            id,
+            operation_number,
+            day_type,
+            company_id,
+            railway_companies (
+                company_name
+            ),
+            timetable_versions (
+                valid_from,
+                valid_to
+            ),
+            operation_trains (
+                sequence_number,
+                train_number,
+                line_id,
+                railway_lines (
+                    line_name
+                )
+            )
+        `)
+        .order("id");
+
+    if (error) {
+        console.error("運用取得エラー:", error);
+        resultCount.textContent =
+            "運用情報の取得に失敗しました。";
+        return;
+    }
+
+    operations = (data || []).map(item => {
+
+        const trains = [...(item.operation_trains || [])]
+            .sort((a, b) =>
+                a.sequence_number - b.sequence_number
+            );
+
+        return {
+            id: item.id,
+            companyId: item.company_id,
+            company: item.railway_companies?.company_name || "",
+            operation: item.operation_number,
+            dayType: item.day_type,
+            validFrom: item.timetable_versions?.valid_from || "",
+            validTo: item.timetable_versions?.valid_to || null,
+            lineIds: [...new Set(trains.map(t => t.line_id))],
+            line: [...new Set(
+                trains.map(t => t.railway_lines?.line_name)
+                    .filter(Boolean)
+            )].join("・"),
+            formation: "",
+            status: "未確認",
+            trains: trains.map(t => t.train_number)
+        };
+    });
+
+    renderOperations();
+}    
 
 // ========================================
 // 運用一覧表示
 // ========================================
 
 function renderOperations() {
-
+  
     const date = dateInput.value;
- 
-    const company = companySelect.value
-        ? companySelect.selectedOptions[0].textContent
-        : "";
-
-    const line = lineSelect.value
-        ? lineSelect.selectedOptions[0].textContent    
-        : "";
-    
+    const companyId = companySelect.value;
+    const lineId = lineSelect.value;
     const keyword = keywordInput.value.trim().toLowerCase();
-
+    
     const filtered = operations.filter(item => {
 
-        if (date && item.date !== date) return false;
-
-        if (company && item.company !== company) return false;
-
-        if (line && item.line !== line) return false;
-
+        // ダイヤの適用期間
+        if (date) {
+            if (item.validFrom && date < item.validFrom) {
+                return false;
+            }
+    
+            if (item.validTo && date > item.validTo) {
+                return false;
+            }
+        }
+    
+        // 鉄道会社
+        if (
+            companyId &&
+            item.companyId !== Number(companyId)
+        ) {
+            return false;
+        }
+    
+        // 路線
+        if (
+            lineId &&
+            !item.lineIds.includes(Number(lineId))
+        ) {
+            return false;
+        }
+    
+        // キーワード検索
         const searchText = [
             item.operation,
             item.formation,
             ...item.trains
         ].join(" ").toLowerCase();
-
-        if (keyword && !searchText.includes(keyword)) {
+    
+        if (
+            keyword &&
+            !searchText.includes(keyword)
+        ) {
             return false;
         }
-
+    
         return true;
     });
 
@@ -514,7 +559,12 @@ lineSelect.addEventListener("change", renderOperations);
 keywordInput.addEventListener("input", renderOperations);
 
 // 初期表示
-loadCompanies();
+async function initializePage() {
+    await loadCompanies();
+    await loadOperations();
+}
+
+initializePage();
     
 </script>
 
