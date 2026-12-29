@@ -1,262 +1,256 @@
 <!DOCTYPE html>
 <html lang="ja">
-
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>編成情報投稿 | Rail Info Hub</title>
-
-<link rel="stylesheet" href="css/navigation.css">
-
-<style>
-body {
-    margin: 0;
-    font-family: sans-serif;
-    background: #f5f6fa;
-}
-
-header {
-    background: #174a78;
-    color: white;
-    padding: 20px;
-    text-align: center;
-}
-
-main {
-    max-width: 650px;
-    margin: 30px auto;
-    padding: 25px;
-    background: white;
-    border-radius: 8px;
-}
-
-label {
-    display: block;
-    margin-top: 15px;
-    font-weight: bold;
-}
-
-input, select, textarea, button {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 12px;
-    margin-top: 6px;
-}
-
-button {
-    margin-top: 20px;
-    background: #174a78;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-#message {
-    white-space: pre-wrap;
-}    
-</style>
-</head>
-
-<body>
-
-<header>
-<h1>Rail Info Hub</h1>
-<p>編成運用情報投稿</p>
-</header>
-
-<nav id="globalNav" aria-label="メインメニュー"></nav>
-
-<main>
-
-<h2>新規投稿</h2>
-
-<p id="loginStatus">ログイン状態を確認しています。</p>
-
-<form id="postForm">
-
-<label for="operationDate">運行日</label>
-<input type="date" id="operationDate" required>
-
-<label for="train">列車番号</label>
-<select id="train" required>
-    <option value="">読み込み中...</option>
-</select>
-
-<label for="formation">編成番号</label>
-<input
-    type="text"
-    id="formation"
-    placeholder="例：B01"
-    maxlength="50"
-    required
->
-
-<label for="remarks">備考</label>
-<textarea id="remarks" rows="5" maxlength="1000"></textarea>
-
-<button type="submit" id="submitButton">
-    投稿する
-</button>
-
-</form>
-
-<p id="message" role="status"></p>
-
-<p><a href="operations.html">運用一覧へ戻る</a></p>
-
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="js/navigation.js"></script>
-
-<script>
-
-const dateInput = document.getElementById("operationDate");
-const trainSelect = document.getElementById("train");
-const message = document.getElementById("message");
-const submitButton = document.getElementById("submitButton");
-
-const now = new Date();
-dateInput.value =
-    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-
-// ログイン確認
-async function checkLogin() {
-
-    const { data, error } =
-        await supabaseClient.auth.getUser();
-
-    if (error || !data.user) {
-
-        document.getElementById("loginStatus").textContent =
-            "投稿にはログインが必要です。";
-
-        submitButton.disabled = true;
-        message.textContent = "login.htmlからログインしてください。";
-        return;
-    }
-
-    document.getElementById("loginStatus").textContent =
-        "ログイン済み";
-}
-
-// 列車番号取得
-async function loadTrains() {
-
-    const { data, error } = await supabaseClient
-        .from("operation_trains")
-        .select(`
-            id,
-            train_number,
-            operation_master (
-                operation_number
-            )
-        `)
-        .order("id");
-
-    if (error) {
-        console.error(error);
-        message.textContent = "列車情報の取得に失敗しました。";
-        return;
-    }
-
-    trainSelect.replaceChildren();
-    trainSelect.add(new Option("列車を選択", ""));
-
-    data.forEach(item => {
-
-        const operationNumber =
-            item.operation_master?.operation_number || "";
-
-        trainSelect.add(
-            new Option(
-                `${item.train_number}（${operationNumber}運用）`,
-                item.id
-            )
-        );
-
-    });
-}
-
-// 投稿処理
-document.getElementById("postForm")
-.addEventListener("submit", async (event) => {
-
-    event.preventDefault();
-
-    const { data: authData, error: authError } =
-        await supabaseClient.auth.getUser();
-
-    if (authError || !authData.user) {
-        message.textContent = "ログインしてください。";
-        return;
-    }
-
-    const operationDate = dateInput.value;
-    const operationTrainId = Number(trainSelect.value);
-    const formationNumber =
-        document.getElementById("formation").value.trim();
-
-    const remarks =
-        document.getElementById("remarks").value.trim();
-
-    if (
-        !operationDate ||
-        !Number.isSafeInteger(operationTrainId) ||
-        operationTrainId <= 0 ||
-        !formationNumber
-    ) {
-        message.textContent = "必須項目を入力してください。";
-        return;
-    }
-
-    submitButton.disabled = true;
-    message.textContent = "投稿しています...";
-
-    try {
-
-        const { error } = await supabaseClient
-            .from("operation_reports")
-            .insert({
-                user_id: authData.user.id,
-                operation_date: operationDate,
-                operation_train_id: operationTrainId,
-                formation_number: formationNumber,
-                remarks: remarks || null
-            });
-
-        if (error) throw error;
-
-        message.textContent = "投稿が完了しました。";
-
-        document.getElementById("formation").value = "";
-        document.getElementById("remarks").value = "";
-
-    } catch (error) {
-
-        console.error(error);
-        message.textContent =
-            "投稿に失敗しました：" + error.message;
-
-    } finally {
-
-        submitButton.disabled = false;
-
-    }
-});
-
-// 初期化
-async function initialize() {
-    await checkLogin();
-    await loadTrains();
-}
-
-initialize();
-
-</script>
-
-</body>
+    
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+ 
+        <title>編成情報投稿 | Rail Info Hub</title>
+
+        <link rel="stylesheet" href="css/navigation.css">
+         
+        <style>
+ 
+            body {
+                margin: 0;
+                font-family: sans-serif;
+                background: #f5f6fa;
+            }
+
+            header {
+                background: #174a78;
+                color: white;
+                padding: 20px;
+                text-align: center;
+            }
+            
+            main {
+                max-width: 650px;
+                margin: 30px auto;
+                padding: 25px;
+                background: white;
+                border-radius: 8px;
+            }
+            
+            label {
+                display: block;
+                margin-top: 15px;
+                font-weight: bold;
+            }
+            
+            input, select, textarea, button {
+                box-sizing: border-box;
+                width: 100%;
+                padding: 12px;
+                margin-top: 6px;
+            }
+            
+            button {
+                margin-top: 20px;
+                background: #174a78;
+                color: white;
+                border: none;
+                border-radius: 5px;
+                cursor: pointer;
+            }
+
+            #message {
+                white-space: pre-wrap;
+            }  
+            
+        </style>
+    </head>
+
+    <body>
+
+        <header>
+            <h1>Rail Info Hub</h1>
+            <p>編成運用情報投稿</p>
+        </header>
+ 
+        <nav id="globalNav" aria-label="メインメニュー"></nav>
+ 
+        <main>
+ 
+            <h2>新規投稿</h2>
+            <p id="loginStatus">ログイン状態を確認しています。</p>
+             
+            <form id="postForm">
+             
+                <label for="operationDate">運行日</label>
+                <input type="date" id="operationDate" required>
+                
+                <label for="train">列車番号</label>
+                <select id="train" required>
+                    <option value="">読み込み中...</option>
+                </select>
+ 
+                <label for="formation">編成番号</label>
+           
+                <input
+                    type="text"
+                    id="formation"
+                    placeholder="例：B01"
+                    maxlength="50"
+                    required
+                >
+                
+                <label for="remarks">備考</label>
+                <textarea id="remarks" rows="5" maxlength="1000"></textarea>
+                 
+                <button type="submit" id="submitButton">
+                    投稿する
+                </button>
+      
+            </form>
+
+            <p id="message" role="status"></p>
+ 
+            <p>
+                <a href="operations.html">運用一覧へ戻る</a>
+            </p>
+ 
+        </main>
+         
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="js/supabase.js"></script>
+        <script src="js/navigation.js"></script>
+        
+        <script>
+             
+            const dateInput = document.getElementById("operationDate");
+            const trainSelect = document.getElementById("train");
+            const message = document.getElementById("message");
+            const submitButton = document.getElementById("submitButton");
+            
+            const now = new Date();
+            dateInput.value =
+                `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+            
+            // ログイン確認
+            async function checkLogin() {
+                const { data, error } =
+                    await supabaseClient.auth.getUser();
+            
+                if (error || !data.user) {
+                    document.getElementById("loginStatus").textContent =
+                        "投稿にはログインが必要です。";
+            
+                    submitButton.disabled = true;
+                    message.textContent = "login.htmlからログインしてください。";
+                    return;
+                }
+             
+                document.getElementById("loginStatus").textContent =            
+                    "ログイン済み";
+            }
+            
+            // 列車番号取得
+            async function loadTrains() {            
+                const { data, error } = await supabaseClient
+                    .from("operation_trains")                    
+                    .select(`
+                        id, 
+                        train_number,
+                        operation_master (                           
+                            operation_number
+                        )
+                    `)
+                    .order("id");
+             
+                if (error) {
+                    console.error(error);
+                    message.textContent = "列車情報の取得に失敗しました。";
+                    return;
+                }
+            
+                trainSelect.replaceChildren();
+                trainSelect.add(new Option("列車を選択", ""));
+            
+                data.forEach(item => {
+ 
+                    const operationNumber =
+                        item.operation_master?.operation_number || "";
+   
+                    trainSelect.add(
+                        new Option(
+                            `${item.train_number}（${operationNumber}運用）`,
+                            item.id
+                        )
+                    );
+                });
+            }
+            
+            // 投稿処理            
+            document.getElementById("postForm")
+                .addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    
+                    const { data: authData, error: authError } =
+                        await supabaseClient.auth.getUser();
+                        
+                    if (authError || !authData.user) {
+                        message.textContent = "ログインしてください。";
+                        return;
+                    }
+                
+                    const operationDate = dateInput.value;
+                    const operationTrainId = Number(trainSelect.value);
+                    const formationNumber =
+                        document.getElementById("formation").value.trim();
+                
+                    const remarks =
+                        document.getElementById("remarks").value.trim();
+                
+                    if (
+                        !operationDate ||
+                        !Number.isSafeInteger(operationTrainId) ||
+                        operationTrainId <= 0 ||
+                        !formationNumber
+                    ) {
+                        message.textContent = "必須項目を入力してください。";
+                        return;
+                    }
+                 
+                    submitButton.disabled = true;
+                    message.textContent = "投稿しています...";
+                
+                    try {
+                        const { error } = await supabaseClient
+                            .from("operation_reports")
+                            .insert({
+                                user_id: authData.user.id,
+                                operation_date: operationDate,
+                                operation_train_id: operationTrainId,
+                                formation_number: formationNumber,
+                                remarks: remarks || null
+                            });
+                         
+                        if (error) throw error;
+                        message.textContent = "投稿が完了しました。";
+                
+                        document.getElementById("formation").value = "";
+                        document.getElementById("remarks").value = "";
+             
+                    } catch (error) {                        
+                        console.error(error);
+                        message.textContent =
+                            "投稿に失敗しました：" + error.message;
+               
+                    } finally {
+                        submitButton.disabled = false;
+                    }
+                });
+            
+            // 初期化
+            async function initialize() {            
+                await checkLogin();                
+                await loadTrains();            
+            }            
+            
+            initialize();
+         
+        </script>
+ 
+    </body>
 </html>
