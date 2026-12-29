@@ -366,6 +366,7 @@ async function loadOperations() {
                 valid_to
             ),
             operation_trains (
+                id,
                 sequence_number,
                 train_number,
                 line_id,
@@ -382,14 +383,57 @@ async function loadOperations() {
             "運用情報の取得に失敗しました。";
         return;
     }
-
+    
+    // 投稿情報を取得
+    const { data: reports, error: reportError } =
+        await supabaseClient
+            .from("operation_reports")
+            .select(`
+                id,
+                operation_date,
+                operation_train_id,
+                formation_number,
+                created_at
+            `)
+            .eq("operation_date", dateInput.value)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false });
+    
+    if (reportError) {
+        throw reportError;
+    }
+    
+    // 投稿された列車IDを運用IDに対応づける
+    const reportByTrainId = new Map();
+    
+    (reports || []).forEach(report => {
+        if (!reportByTrainId.has(report.operation_train_id)) {
+            reportByTrainId.set(
+                report.operation_train_id,
+                report
+            );
+        }
+    });
+    
     operations = (data || []).map(item => {
 
         const trains = [...(item.operation_trains || [])]
             .sort((a, b) =>
                 a.sequence_number - b.sequence_number
             );
+        
+        const relatedReports = trains
+            .map(train => reportByTrainId.get(train.id))
+            .filter(Boolean)
+            .sort((a, b) => {
+                const timeA = new Date(a.created_at).getTime();
+                const timeB = new Date(b.created_at).getTime();
 
+                return timeB - timeA || b.id - a.id;
+            });        
+        
+        const latestReport = relatedReports[0] || null;
+        
         return {
             id: item.id,
             companyId: item.company_id,
@@ -402,9 +446,9 @@ async function loadOperations() {
             line: [...new Set(
                 trains.map(t => t.railway_lines?.line_name)
                     .filter(Boolean)
-            )].join("・"),
-            formation: "",
-            status: "未確認",
+            )].join("・"),                        
+            formation: latestReport?.formation_number || "",
+            status: latestReport ? "確認済み" : "未確認",                        
             trains: trains.map(t => t.train_number)
         };
     });
@@ -553,7 +597,7 @@ function renderOperations() {
 // イベント登録
 // ========================================
 
-dateInput.addEventListener("change", renderOperations);
+dateInput.addEventListener("change", loadOperations);
 companySelect.addEventListener("change", loadLines);
 lineSelect.addEventListener("change", renderOperations);
 keywordInput.addEventListener("input", renderOperations);
