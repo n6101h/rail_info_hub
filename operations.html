@@ -292,34 +292,6 @@ const operations = [
 ];
 
 // ========================================
-// 路線マスター
-// ========================================
-
-const railwayLines = {
-    "JR東海": [
-        "東海道本線",
-        "中央本線",
-        "関西本線"
-    ],
-    "名鉄": [
-        "名古屋本線",
-        "犬山線",
-        "常滑線"
-    ],
-    "近鉄": [
-        "名古屋線"
-    ],
-    "名古屋市営地下鉄": [
-        "東山線",
-        "名城線",
-        "鶴舞線",
-        "桜通線",
-        "名港線",
-        "上飯田線"
-    ]
-};
-
-// ========================================
 // HTML要素
 // ========================================
 
@@ -341,40 +313,77 @@ const month = String(today.getMonth() + 1).padStart(2, "0");
 const day = String(today.getDate()).padStart(2, "0");
 
 dateInput.value = `${year}-${month}-${day}`;
+ 
+// ========================================
+// 会社選択肢の更新
+// ========================================
 
+async function loadCompanies() {
+
+    const { data, error } = await supabaseClient
+        .from("railway_companies")
+        .select("id, company_name")
+        .order("id");
+
+    if (error) {
+        console.error("鉄道会社取得エラー:", error);
+        return;
+    }
+
+    companySelect.replaceChildren();
+    companySelect.add(new Option("すべて", ""));
+
+    data.forEach(company => {
+        companySelect.add(
+            new Option(
+                company.company_name,
+                company.id
+            )
+        );
+    });
+
+    await loadLines();
+}
+    
 // ========================================
 // 路線選択肢の更新
 // ========================================
 
-function updateLines() {
+async function loadLines() {
 
-    const company = companySelect.value;
+    const companyId = companySelect.value;
+
+    let query = supabaseClient
+        .from("railway_lines")
+        .select("id, line_name, company_id")
+        .order("id");
+
+    if (companyId) {
+        query = query.eq("company_id", Number(companyId));
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+        console.error("路線取得エラー:", error);
+        return;
+    }
 
     lineSelect.replaceChildren();
-
     lineSelect.add(new Option("すべて", ""));
 
-    if (company && railwayLines[company]) {
-
-        railwayLines[company].forEach(line => {
-            lineSelect.add(new Option(line, line));
-        });
-
-    } else {
-
-        Object.values(railwayLines)
-            .flat()
-            .filter((line, index, array) =>
-                array.indexOf(line) === index
+    data.forEach(line => {
+        lineSelect.add(
+            new Option(
+                line.line_name,
+                line.id
             )
-            .forEach(line => {
-                lineSelect.add(new Option(line, line));
-            });
-
-    }
+        );
+    });
 
     renderOperations();
 }
+
 
 // ========================================
 // 運用一覧表示
@@ -383,8 +392,15 @@ function updateLines() {
 function renderOperations() {
 
     const date = dateInput.value;
-    const company = companySelect.value;
-    const line = lineSelect.value;
+ 
+    const company = companySelect.value
+        ? companySelect.selectedOptions[0].textContent
+        : "";
+
+    const line = lineSelect.value
+        ? lineSelect.selectedOptions[0].textContent    
+        : "";
+    
     const keyword = keywordInput.value.trim().toLowerCase();
 
     const filtered = operations.filter(item => {
@@ -487,36 +503,13 @@ function renderOperations() {
 
     resultCount.textContent = `${filtered.length}件の運用を表示しています。`;
 }
-
-async function loadCompanies() {
-    const { data, error } = await supabaseClient
-        .from("railway_companies")
-        .select("company_name")
-        .order("id");
-
-    if (error) {
-        console.error("鉄道会社取得エラー:", error);
-        return;
-    }
-
-    companySelect.replaceChildren();
-    companySelect.add(new Option("すべて", ""));
-
-    data.forEach(company => {
-        companySelect.add(
-            new Option(company.company_name, company.company_name)
-        );
-    });
-
-    updateLines();
-}    
-
+    
 // ========================================
 // イベント登録
 // ========================================
 
 dateInput.addEventListener("change", renderOperations);
-companySelect.addEventListener("change", updateLines);
+companySelect.addEventListener("change", loadLines);
 lineSelect.addEventListener("change", renderOperations);
 keywordInput.addEventListener("input", renderOperations);
 
