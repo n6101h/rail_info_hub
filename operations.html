@@ -488,6 +488,29 @@ function renderOperations() {
     resultCount.textContent = `${filtered.length}件の運用を表示しています。`;
 }
 
+async function loadCompanies() {
+    const { data, error } = await supabaseClient
+        .from("railway_companies")
+        .select("company_name")
+        .order("id");
+
+    if (error) {
+        console.error("鉄道会社取得エラー:", error);
+        return;
+    }
+
+    companySelect.replaceChildren();
+    companySelect.add(new Option("すべて", ""));
+
+    data.forEach(company => {
+        companySelect.add(
+            new Option(company.company_name, company.company_name)
+        );
+    });
+
+    updateLines();
+}    
+
 // ========================================
 // イベント登録
 // ========================================
@@ -498,7 +521,8 @@ lineSelect.addEventListener("change", renderOperations);
 keywordInput.addEventListener("input", renderOperations);
 
 // 初期表示
-updateLines();
+loadCompanies();
+    
 </script>
 
 </body>
