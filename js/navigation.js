@@ -30,6 +30,7 @@ async function createNavigation() {
     // 共通メニュー
     addLink("ホーム", "index.html");
     addLink("運用一覧", "operations.html");
+    addLink("編成データベース", "formations.html");
 
     if (user) {
 
