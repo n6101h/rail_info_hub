@@ -109,7 +109,12 @@ tbody tr:nth-child(even) {
     font-weight: bold;
     white-space: nowrap;
 }
-
+    
+.status-change {
+    background: #eadcff;
+    color: #6330a0;
+}
+    
 .status-posted {
     background: #dcecff;
     color: #164c86;
@@ -402,39 +407,112 @@ async function loadLines() {
 }
 
 // =====================================
-// 投稿判定
+// 投稿の新しい順序
 // =====================================
 
-function judgeReports(items) {
+function sortReportsByLatest(items) {
 
-    if (items.length === 0) {
-        return {
-            formation: "",
-            status: "未確認"
-        };
-    }
-
-    const sorted = [...items].sort((a, b) => {
+    return [...items].sort((a, b) => {
 
         const timeA = new Date(a.created_at).getTime();
         const timeB = new Date(b.created_at).getTime();
 
         return timeB - timeA || b.id - a.id;
     });
+}
 
-    const latest = sorted[0];
+// =====================================
+// 車両交換を考慮した運用判定
+// =====================================
 
-    const formationIds = new Set(
-        sorted.map(item =>
-            item.formation_id ?? item.formation_number
-        )
+function calculateOperation(trains, reports) {
+
+    const sortedTrains = [...trains].sort(
+        (a, b) => a.sequence_number - b.sequence_number
     );
 
+    const validReports = reports.filter(
+        report => !report.deleted_at
+    );
+
+    let currentFormation = "";
+
+    let hasConflict = false;
+
+    const results = [];
+
+    sortedTrains.forEach(train => {
+
+        const trainReports = sortReportsByLatest(
+            validReports.filter(report =>
+                report.operation_train_id === train.id
+            )
+        );
+
+        const latest = trainReports[0];
+
+        let formation = currentFormation;
+        let status = currentFormation ? "推定" : "未確認";
+
+        if (latest) {
+
+            formation = latest.formation_number;
+
+            if (latest.is_vehicle_change) {
+
+                currentFormation = latest.formation_number;
+                status = "車両交換";
+
+            } else if (!currentFormation) {
+
+                currentFormation = latest.formation_number;
+                status = "投稿あり";
+
+            } else if (
+                latest.formation_number !== currentFormation
+            ) {
+
+                status = "要確認";
+                hasConflict = true;
+
+            } else {
+
+                status = "投稿あり";
+            }
+
+            // 同じ列車に異なる編成の投稿がある場合
+            const formationSet = new Set(
+                trainReports.map(report =>
+                    report.formation_id ??
+                    report.formation_number
+                )
+            );
+
+            if (formationSet.size > 1) {
+                status = "要確認";
+                hasConflict = true;
+            }
+
+        }
+
+        results.push({
+            id: train.id,
+            train_number: train.train_number,
+            formation,
+            status
+        });
+    });
+
+    const latestReport = sortReportsByLatest(validReports)[0];
+
     return {
-        formation: latest.formation_number,
-        status: formationIds.size > 1
+        formation: latestReport?.formation_number || "",
+        status: hasConflict
             ? "要確認"
-            : "投稿あり"
+            : latestReport
+                ? "投稿あり"
+                : "未確認",
+        trains: results
     };
 }
 
@@ -451,9 +529,8 @@ async function loadOperations() {
     message.textContent = "";
 
     try {
-
         const [operationResult, reportResult] = await Promise.all([
-
+            
             supabaseClient
                 .from("operation_master")
                 .select(`
@@ -461,12 +538,12 @@ async function loadOperations() {
                     operation_number,
                     day_type,
                     company_id,
-                    railway_companies (
-                        company_name
+                    railway_companies (              
+                        company_name  
                     ),
                     timetable_versions (
                         valid_from,
-                        valid_to
+                        valid_to          
                     ),
                     operation_trains (
                         id,
@@ -480,7 +557,7 @@ async function loadOperations() {
                 `)
                 .order("id"),
 
-            supabaseClient
+            supabaseClient  
                 .from("operation_reports")
                 .select(`
                     id,
@@ -489,9 +566,12 @@ async function loadOperations() {
                     operation_train_id,
                     formation_id,
                     formation_number,
+                    is_vehicle_change,
+                    deleted_at,
                     created_at
-                `)
+                `)            
                 .eq("operation_date", selectedDate)
+                .is("deleted_at", null)
                 .order("created_at", {
                     ascending: false
                 })
@@ -527,9 +607,12 @@ async function loadOperations() {
             const relatedReports = reports.filter(report =>
                 trainIds.has(report.operation_train_id)
             );
-
-            const judgment = judgeReports(relatedReports);
-
+            
+            const judgment = calculateOperation(
+                trains,
+                relatedReports
+            );
+                        
             return {
                 id: item.id,
                 companyId: item.company_id,
@@ -545,7 +628,8 @@ async function loadOperations() {
                 )].join("・"),
                 formation: judgment.formation,
                 status: judgment.status,
-                trains,
+                trains: judgment.trains,
+                masterTrains: trains,
                 reports: relatedReports
             };
         });
@@ -574,12 +658,14 @@ function createStatusBadge(status) {
     const span = document.createElement("span");
     span.className = "status";
 
-    if (status === "投稿あり") {
-        span.classList.add("status-posted");
+    if (status === "車両交換") {
+        span.classList.add("status-change");
+    } else if (status === "投稿あり") {
+        span.classList.add("status-posted");    
     } else if (status === "要確認") {
-        span.classList.add("status-warning");
+        span.classList.add("status-warning");    
     } else if (status === "推定") {
-        span.classList.add("status-estimated");
+        span.classList.add("status-estimated");    
     } else {
         span.classList.add("status-unknown");
     }
@@ -708,27 +794,11 @@ function showOperationDetail(item) {
     detailTrainTable.replaceChildren();
     reportHistory.replaceChildren();
 
+    // =====================================
+    // 担当列車一覧
+    // =====================================
+
     item.trains.forEach(train => {
-
-        const trainReports = item.reports.filter(report =>
-            report.operation_train_id === train.id
-        );
-
-        const judgment = judgeReports(trainReports);
-
-        let formation = judgment.formation;
-        let status = judgment.status;
-
-        if (trainReports.length === 0) {
-
-            if (item.status === "要確認") {
-                formation = "未確定";
-                status = "要確認";
-            } else if (item.formation) {
-                formation = item.formation;
-                status = "推定";
-            }
-        }
 
         const row = document.createElement("tr");
 
@@ -736,10 +806,13 @@ function showOperationDetail(item) {
         trainCell.textContent = train.train_number;
 
         const formationCell = document.createElement("td");
-        formationCell.textContent = formation || "未登録";
+        formationCell.textContent =
+            train.formation || "未登録";
 
         const statusCell = document.createElement("td");
-        statusCell.appendChild(createStatusBadge(status));
+        statusCell.appendChild(
+            createStatusBadge(train.status)
+        );
 
         row.append(
             trainCell,
@@ -750,10 +823,12 @@ function showOperationDetail(item) {
         detailTrainTable.appendChild(row);
     });
 
-    const sortedReports = [...item.reports].sort((a, b) => {
-        return new Date(b.created_at) - new Date(a.created_at)
-            || b.id - a.id;
-    });
+    // =====================================
+    // 投稿履歴
+    // =====================================
+
+    const sortedReports =
+        sortReportsByLatest(item.reports);
 
     if (sortedReports.length === 0) {
         reportHistory.textContent =
@@ -762,7 +837,7 @@ function showOperationDetail(item) {
 
     sortedReports.forEach(report => {
 
-        const train = item.trains.find(
+        const train = item.masterTrains.find(
             t => t.id === report.operation_train_id
         );
 
@@ -771,10 +846,15 @@ function showOperationDetail(item) {
 
         const date = new Date(report.created_at);
 
+        const changeText =
+            report.is_vehicle_change
+                ? "【車両交換】"
+                : "";
+
         div.textContent =
             `${date.toLocaleString("ja-JP")} / ` +
             `${train?.train_number || "不明"} / ` +
-            `${report.formation_number}`;
+            `${report.formation_number} ${changeText}`;
 
         reportHistory.appendChild(div);
     });
