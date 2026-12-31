@@ -60,7 +60,12 @@ textarea {
     border-radius: 5px;
     font: inherit;
 }
-
+    
+input[type="checkbox"] {
+    width: auto;
+    margin-right: 8px;
+}
+    
 button {
     font: inherit;
 }
@@ -139,13 +144,13 @@ button {
         <option value="">列車番号を選択してください</option>
     </select>
 
+    <label>
+        <input type="checkbox" id="vehicleChange">
+        この列車から車両交換
+    </label>
+    
     <label for="remarks">備考</label>
-    <textarea
-        id="remarks"
-        rows="5"
-        maxlength="1000"
-        placeholder="目撃場所や補足情報など"
-    ></textarea>
+    <textarea id="remarks" rows="5" maxlength="1000" placeholder="目撃場所や補足情報など"></textarea>
 
     <button type="submit" id="submitButton" disabled>
         投稿する
@@ -497,6 +502,9 @@ document.getElementById("postForm")
         return;
     }
 
+    const isVehicleChange =
+        document.getElementById("vehicleChange").checked;    
+
     const remarks =
         document.getElementById("remarks").value.trim();
 
@@ -511,18 +519,19 @@ document.getElementById("postForm")
             await supabaseClient
                 .from("operation_reports")
                 .insert({
-
+                    
                     user_id: authData.user.id,
-
+                    
                     operation_date: operationDate,
-
+                    
                     operation_train_id: selectedTrain.id,
-
+                    
                     formation_id: selectedFormation.id,
-
-                    formation_number:
-                        selectedFormation.formation_number,
-
+                    
+                    formation_number: selectedFormation.formation_number,
+                    
+                    is_vehicle_change: isVehicleChange,   
+                                                            
                     remarks: remarks || null
 
                 });
