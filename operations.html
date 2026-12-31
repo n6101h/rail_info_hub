@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="ja">
-    
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +7,7 @@
 <title>車両運用一覧 | Rail Info Hub</title>
 
 <link rel="stylesheet" href="css/navigation.css">
-    
+
 <style>
 * {
     box-sizing: border-box;
@@ -27,19 +26,19 @@ header {
     padding: 20px;
     text-align: center;
 }
- 
+
 header h1 {
     margin: 0;
 }
 
 header p {
     margin-bottom: 0;
-}  
+}
 
 main {
     max-width: 1100px;
-    margin: 30px auto;
-    padding: 20px;
+    margin: 25px auto;
+    padding: 15px;
 }
 
 h2 {
@@ -47,11 +46,13 @@ h2 {
     padding-bottom: 10px;
 }
 
-.search-box {
+.search-box,
+.table-box,
+.detail-box {
     background: white;
     padding: 20px;
     border-radius: 8px;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
 }
 
 .search-grid {
@@ -62,7 +63,7 @@ h2 {
 
 .search-item label {
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     font-weight: bold;
 }
 
@@ -72,12 +73,10 @@ h2 {
     padding: 10px;
     border: 1px solid #ccc;
     border-radius: 5px;
+    font: inherit;
 }
 
-.table-box {
-    background: white;
-    padding: 15px;
-    border-radius: 8px;
+.table-scroll {
     overflow-x: auto;
 }
 
@@ -87,7 +86,8 @@ table {
     min-width: 650px;
 }
 
-th, td {
+th,
+td {
     border: 1px solid #ddd;
     padding: 12px;
     text-align: center;
@@ -98,42 +98,69 @@ th {
     color: white;
 }
 
-tr:nth-child(even) {
+tbody tr:nth-child(even) {
     background: #f3f7fb;
 }
 
-.status-confirmed {
-    color: #16803c;
+.status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
-.status-estimated {
-    color: #b36b00;
-    font-weight: bold;
+.status-posted {
+    background: #dcecff;
+    color: #164c86;
+}
+
+.status-warning {
+    background: #fff0ce;
+    color: #805000;
 }
 
 .status-unknown {
-    color: #777;
+    background: #e7ebf0;
+    color: #48596b;
+}
+
+.status-estimated {
+    background: #fff5d9;
+    color: #785500;
 }
 
 .detail-button {
     background: #174a78;
     color: white;
     border: none;
-    padding: 7px 12px;
+    padding: 8px 15px;
     border-radius: 5px;
     cursor: pointer;
 }
 
-.detail-row td {
-    background: #edf4fb;
-    text-align: left;
-    padding: 18px;
+.detail-button:hover {
+    background: #24679e;
 }
 
-.detail-row ul {
-    margin: 10px 0;
-    padding-left: 25px;
+.detail-box {
+    border-top: 4px solid #174a78;
+}
+
+.report-item {
+    background: #f3f7fb;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+}
+
+.note {
+    font-size: 13px;
+    color: #666;
+}
+
+#message {
+    white-space: pre-wrap;
 }
 
 @media (max-width: 700px) {
@@ -142,13 +169,13 @@ tr:nth-child(even) {
     }
 
     main {
-        margin: 15px auto;
         padding: 10px;
     }
 
-    nav a {
-        display: inline-block;
-        margin: 5px;
+    .search-box,
+    .table-box,
+    .detail-box {
+        padding: 12px;
     }
 }
 </style>
@@ -180,7 +207,7 @@ tr:nth-child(even) {
             <label for="company">鉄道会社</label>
             <select id="company">
                 <option value="">すべて</option>
-            </select>            
+            </select>
         </div>
 
         <div class="search-item">
@@ -198,70 +225,127 @@ tr:nth-child(even) {
                 placeholder="運用番号・編成・列車番号">
         </div>
 
+        <div class="search-item">
+            <label for="statusFilter">情報状態</label>
+            <select id="statusFilter">
+                <option value="">すべて</option>
+                <option value="投稿あり">投稿あり</option>
+                <option value="要確認">要確認</option>
+                <option value="未確認">未確認</option>
+            </select>
+        </div>
+
     </div>
 
 </section>
 
 <section class="table-box">
 
-<table>
-    <thead>
-        <tr>
-            <th>運用番号</th>
-            <th>鉄道会社</th>
-            <th>路線</th>
-            <th>編成番号</th>
-            <th>情報状態</th>
-            <th>詳細</th>
-        </tr>
-    </thead>
+    <h3>運用一覧</h3>
 
-    <tbody id="operationTable"></tbody>
-</table>
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>運用番号</th>
+                    <th>鉄道会社</th>
+                    <th>路線</th>
+                    <th>編成番号</th>
+                    <th>情報状態</th>
+                    <th>詳細</th>
+                </tr>
+            </thead>
 
-<p id="resultCount"></p>
+            <tbody id="operationTable"></tbody>
+        </table>
+    </div>
+
+    <p id="resultCount"></p>
+    <p id="message" role="status"></p>
+
+</section>
+
+<section id="detailSection" class="detail-box" hidden>
+
+    <h2 id="detailTitle">運用詳細</h2>
+
+    <p id="detailSummary"></p>
+
+    <h3>担当列車一覧</h3>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>列車番号</th>
+                    <th>編成番号</th>
+                    <th>情報状態</th>
+                </tr>
+            </thead>
+
+            <tbody id="detailTrainTable"></tbody>
+        </table>
+    </div>
+
+    <h3>投稿履歴</h3>
+
+    <div id="reportHistory"></div>
+
+    <p class="note">
+        「要確認」は、同じ運用に異なる編成の投稿があることを示します。
+        最新投稿を表示していても、情報の正確性を保証するものではありません。
+    </p>
 
 </section>
 
 </main>
-    
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js"></script>
-<script src="js/navigation.js"></script>   
-    
+<script src="js/navigation.js"></script>
+
 <script>
-// ========================================
-// 運用情報取得
-// ========================================
 
-let operations = [];
-
-// ========================================
+// =====================================
 // HTML要素
-// ========================================
+// =====================================
 
 const dateInput = document.getElementById("operationDate");
 const companySelect = document.getElementById("company");
 const lineSelect = document.getElementById("line");
 const keywordInput = document.getElementById("keyword");
+const statusFilter = document.getElementById("statusFilter");
+
 const tableBody = document.getElementById("operationTable");
 const resultCount = document.getElementById("resultCount");
+const message = document.getElementById("message");
 
-// ========================================
+const detailSection = document.getElementById("detailSection");
+const detailTitle = document.getElementById("detailTitle");
+const detailSummary = document.getElementById("detailSummary");
+const detailTrainTable = document.getElementById("detailTrainTable");
+const reportHistory = document.getElementById("reportHistory");
+
+// =====================================
+// データ
+// =====================================
+
+let operations = [];
+let reports = [];
+let loadRequestId = 0;
+
+// =====================================
 // 日付初期設定
-// ========================================
+// =====================================
 
 const today = new Date();
 
-const year = today.getFullYear();
-const month = String(today.getMonth() + 1).padStart(2, "0");
-const day = String(today.getDate()).padStart(2, "0");
+dateInput.value =
+    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-dateInput.value = `${year}-${month}-${day}`;
- 
-// ========================================
-// 会社選択肢の更新
-// ========================================
+// =====================================
+// 鉄道会社取得
+// =====================================
 
 async function loadCompanies() {
 
@@ -270,29 +354,23 @@ async function loadCompanies() {
         .select("id, company_name")
         .order("id");
 
-    if (error) {
-        console.error("鉄道会社取得エラー:", error);
-        return;
-    }
+    if (error) throw error;
 
     companySelect.replaceChildren();
     companySelect.add(new Option("すべて", ""));
 
-    data.forEach(company => {
+    (data || []).forEach(company => {
         companySelect.add(
-            new Option(
-                company.company_name,
-                company.id
-            )
+            new Option(company.company_name, company.id)
         );
     });
 
     await loadLines();
 }
-    
-// ========================================
-// 路線選択肢の更新
-// ========================================
+
+// =====================================
+// 路線取得
+// =====================================
 
 async function loadLines() {
 
@@ -309,197 +387,265 @@ async function loadLines() {
 
     const { data, error } = await query;
 
-    if (error) {
-        console.error("路線取得エラー:", error);
-        return;
-    }
+    if (error) throw error;
 
     lineSelect.replaceChildren();
     lineSelect.add(new Option("すべて", ""));
 
-    data.forEach(line => {
+    (data || []).forEach(line => {
         lineSelect.add(
-            new Option(
-                line.line_name,
-                line.id
-            )
+            new Option(line.line_name, line.id)
         );
     });
 
     renderOperations();
 }
-   
-// ========================================
-// 運用履歴の取得
-// ========================================
+
+// =====================================
+// 投稿判定
+// =====================================
+
+function judgeReports(items) {
+
+    if (items.length === 0) {
+        return {
+            formation: "",
+            status: "未確認"
+        };
+    }
+
+    const sorted = [...items].sort((a, b) => {
+
+        const timeA = new Date(a.created_at).getTime();
+        const timeB = new Date(b.created_at).getTime();
+
+        return timeB - timeA || b.id - a.id;
+    });
+
+    const latest = sorted[0];
+
+    const formationIds = new Set(
+        sorted.map(item =>
+            item.formation_id ?? item.formation_number
+        )
+    );
+
+    return {
+        formation: latest.formation_number,
+        status: formationIds.size > 1
+            ? "要確認"
+            : "投稿あり"
+    };
+}
+
+// =====================================
+// 運用データ取得
+// =====================================
 
 async function loadOperations() {
 
-    resultCount.textContent = "運用情報を読み込み中...";
+    const requestId = ++loadRequestId;
+    const selectedDate = dateInput.value;
 
-    const { data, error } = await supabaseClient
-        .from("operation_master")
-        .select(`
-            id,
-            operation_number,
-            day_type,
-            company_id,
-            railway_companies (
-                company_name
-            ),
-            timetable_versions (
-                valid_from,
-                valid_to
-            ),
-            operation_trains (
-                id,
-                sequence_number,
-                train_number,
-                line_id,
-                railway_lines (
-                    line_name
-                )
-            )
-        `)
-        .order("id");
+    resultCount.textContent = "読み込み中...";
+    message.textContent = "";
 
-    if (error) {
-        console.error("運用取得エラー:", error);
-        resultCount.textContent =
-            "運用情報の取得に失敗しました。";
-        return;
-    }
-    
-    // 投稿情報を取得
-    const { data: reports, error: reportError } =
-        await supabaseClient
-            .from("operation_reports")
-            .select(`
-                id,
-                operation_date,
-                operation_train_id,
-                formation_number,
-                created_at
-            `)
-            .eq("operation_date", dateInput.value)
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false });
-    
-    if (reportError) {
-        throw reportError;
-    }
-    
-    // 投稿された列車IDを運用IDに対応づける
-    const reportByTrainId = new Map();
-    
-    (reports || []).forEach(report => {
-        if (!reportByTrainId.has(report.operation_train_id)) {
-            reportByTrainId.set(
-                report.operation_train_id,
-                report
-            );
+    try {
+
+        const [operationResult, reportResult] = await Promise.all([
+
+            supabaseClient
+                .from("operation_master")
+                .select(`
+                    id,
+                    operation_number,
+                    day_type,
+                    company_id,
+                    railway_companies (
+                        company_name
+                    ),
+                    timetable_versions (
+                        valid_from,
+                        valid_to
+                    ),
+                    operation_trains (
+                        id,
+                        sequence_number,
+                        train_number,
+                        line_id,
+                        railway_lines (
+                            line_name
+                        )
+                    )
+                `)
+                .order("id"),
+
+            supabaseClient
+                .from("operation_reports")
+                .select(`
+                    id,
+                    user_id,
+                    operation_date,
+                    operation_train_id,
+                    formation_id,
+                    formation_number,
+                    created_at
+                `)
+                .eq("operation_date", selectedDate)
+                .order("created_at", {
+                    ascending: false
+                })
+                .order("id", {
+                    ascending: false
+                })
+
+        ]);
+
+        if (operationResult.error) {
+            throw operationResult.error;
         }
-    });
-    
-    operations = (data || []).map(item => {
 
-        const trains = [...(item.operation_trains || [])]
-            .sort((a, b) =>
-                a.sequence_number - b.sequence_number
+        if (reportResult.error) {
+            throw reportResult.error;
+        }
+
+        if (requestId !== loadRequestId) return;
+
+        reports = reportResult.data || [];
+
+        operations = (operationResult.data || []).map(item => {
+
+            const trains = [...(item.operation_trains || [])]
+                .sort((a, b) =>
+                    a.sequence_number - b.sequence_number
+                );
+
+            const trainIds = new Set(
+                trains.map(train => train.id)
             );
-        
-        const relatedReports = trains
-            .map(train => reportByTrainId.get(train.id))
-            .filter(Boolean)
-            .sort((a, b) => {
-                const timeA = new Date(a.created_at).getTime();
-                const timeB = new Date(b.created_at).getTime();
 
-                return timeB - timeA || b.id - a.id;
-            });        
-        
-        const latestReport = relatedReports[0] || null;
-        
-        return {
-            id: item.id,
-            companyId: item.company_id,
-            company: item.railway_companies?.company_name || "",
-            operation: item.operation_number,
-            dayType: item.day_type,
-            validFrom: item.timetable_versions?.valid_from || "",
-            validTo: item.timetable_versions?.valid_to || null,
-            lineIds: [...new Set(trains.map(t => t.line_id))],
-            line: [...new Set(
-                trains.map(t => t.railway_lines?.line_name)
-                    .filter(Boolean)
-            )].join("・"),                        
-            formation: latestReport?.formation_number || "",
-            status: latestReport ? "確認済み" : "未確認",                        
-            trains: trains.map(t => t.train_number)
-        };
-    });
+            const relatedReports = reports.filter(report =>
+                trainIds.has(report.operation_train_id)
+            );
 
-    renderOperations();
-}    
+            const judgment = judgeReports(relatedReports);
 
-// ========================================
-// 運用一覧表示
-// ========================================
+            return {
+                id: item.id,
+                companyId: item.company_id,
+                company: item.railway_companies?.company_name || "",
+                operation: item.operation_number,
+                dayType: item.day_type,
+                validFrom: item.timetable_versions?.valid_from || "",
+                validTo: item.timetable_versions?.valid_to || null,
+                lineIds: [...new Set(trains.map(t => t.line_id))],
+                line: [...new Set(
+                    trains.map(t => t.railway_lines?.line_name)
+                        .filter(Boolean)
+                )].join("・"),
+                formation: judgment.formation,
+                status: judgment.status,
+                trains,
+                reports: relatedReports
+            };
+        });
+
+        renderOperations();
+
+    } catch (error) {
+
+        if (requestId !== loadRequestId) return;
+
+        console.error("運用取得エラー:", error);
+
+        resultCount.textContent = "";
+        message.textContent =
+            "運用情報の取得に失敗しました：" +
+            error.message;
+    }
+}
+
+// =====================================
+// ステータス表示
+// =====================================
+
+function createStatusBadge(status) {
+
+    const span = document.createElement("span");
+    span.className = "status";
+
+    if (status === "投稿あり") {
+        span.classList.add("status-posted");
+    } else if (status === "要確認") {
+        span.classList.add("status-warning");
+    } else if (status === "推定") {
+        span.classList.add("status-estimated");
+    } else {
+        span.classList.add("status-unknown");
+    }
+
+    span.textContent = status;
+
+    return span;
+}
+
+// =====================================
+// 一覧表示
+// =====================================
 
 function renderOperations() {
-  
+
     const date = dateInput.value;
     const companyId = companySelect.value;
     const lineId = lineSelect.value;
     const keyword = keywordInput.value.trim().toLowerCase();
-    
+    const status = statusFilter.value;
+
     const filtered = operations.filter(item => {
 
-        // ダイヤの適用期間
         if (date) {
             if (item.validFrom && date < item.validFrom) {
                 return false;
             }
-    
+
             if (item.validTo && date > item.validTo) {
                 return false;
             }
         }
-    
-        // 鉄道会社
+
         if (
             companyId &&
             item.companyId !== Number(companyId)
         ) {
             return false;
         }
-    
-        // 路線
+
         if (
             lineId &&
             !item.lineIds.includes(Number(lineId))
         ) {
             return false;
         }
-    
-        // キーワード検索
+
         const searchText = [
             item.operation,
             item.formation,
-            ...item.trains
+            ...item.trains.map(train => train.train_number)
         ].join(" ").toLowerCase();
-    
-        if (
-            keyword &&
-            !searchText.includes(keyword)
-        ) {
+
+        if (keyword && !searchText.includes(keyword)) {
             return false;
         }
-    
+
+        if (status && item.status !== status) {
+            return false;
+        }
+
         return true;
     });
 
     tableBody.replaceChildren();
+    detailSection.hidden = true;
 
     filtered.forEach(item => {
 
@@ -509,27 +655,20 @@ function renderOperations() {
             item.operation,
             item.company,
             item.line,
-            item.formation || "未登録",
-            item.status
+            item.formation || "未登録"
         ];
 
-        values.forEach((value, index) => {
-
+        values.forEach(value => {
             const td = document.createElement("td");
             td.textContent = value;
-
-            if (index === 4) {
-                if (item.status === "確認済み") {
-                    td.className = "status-confirmed";
-                } else if (item.status === "推定") {
-                    td.className = "status-estimated";
-                } else {
-                    td.className = "status-unknown";
-                }
-            }
-
             row.appendChild(td);
         });
+
+        const statusCell = document.createElement("td");
+        statusCell.appendChild(
+            createStatusBadge(item.status)
+        );
+        row.appendChild(statusCell);
 
         const buttonCell = document.createElement("td");
         const button = document.createElement("button");
@@ -539,35 +678,7 @@ function renderOperations() {
         button.textContent = "詳細";
 
         button.addEventListener("click", () => {
-
-            const nextRow = row.nextElementSibling;
-
-            if (nextRow && nextRow.classList.contains("detail-row")) {
-                nextRow.remove();
-                return;
-            }
-
-            const detailRow = document.createElement("tr");
-            detailRow.className = "detail-row";
-
-            const detailCell = document.createElement("td");
-            detailCell.colSpan = 6;
-
-            const title = document.createElement("strong");
-            title.textContent = "担当列車一覧";
-
-            const list = document.createElement("ul");
-
-            item.trains.forEach(train => {
-                const li = document.createElement("li");
-                li.textContent = train;
-                list.appendChild(li);
-            });
-
-            detailCell.append(title, list);
-            detailRow.appendChild(detailCell);
-
-            row.after(detailRow);
+            showOperationDetail(item);
         });
 
         buttonCell.appendChild(button);
@@ -576,26 +687,156 @@ function renderOperations() {
         tableBody.appendChild(row);
     });
 
-    resultCount.textContent = `${filtered.length}件の運用を表示しています。`;
+    resultCount.textContent =
+        `${filtered.length}件の運用を表示しています。`;
 }
-    
-// ========================================
-// イベント登録
-// ========================================
 
-dateInput.addEventListener("change", loadOperations);
-companySelect.addEventListener("change", loadLines);
-lineSelect.addEventListener("change", renderOperations);
-keywordInput.addEventListener("input", renderOperations);
+// =====================================
+// 運用詳細
+// =====================================
 
-// 初期表示
+function showOperationDetail(item) {
+
+    detailSection.hidden = false;
+
+    detailTitle.textContent =
+        `${item.operation}運用`;
+
+    detailSummary.textContent =
+        `編成：${item.formation || "未登録"} / 状態：${item.status}`;
+
+    detailTrainTable.replaceChildren();
+    reportHistory.replaceChildren();
+
+    item.trains.forEach(train => {
+
+        const trainReports = item.reports.filter(report =>
+            report.operation_train_id === train.id
+        );
+
+        const judgment = judgeReports(trainReports);
+
+        let formation = judgment.formation;
+        let status = judgment.status;
+
+        if (trainReports.length === 0) {
+
+            if (item.status === "要確認") {
+                formation = "未確定";
+                status = "要確認";
+            } else if (item.formation) {
+                formation = item.formation;
+                status = "推定";
+            }
+        }
+
+        const row = document.createElement("tr");
+
+        const trainCell = document.createElement("td");
+        trainCell.textContent = train.train_number;
+
+        const formationCell = document.createElement("td");
+        formationCell.textContent = formation || "未登録";
+
+        const statusCell = document.createElement("td");
+        statusCell.appendChild(createStatusBadge(status));
+
+        row.append(
+            trainCell,
+            formationCell,
+            statusCell
+        );
+
+        detailTrainTable.appendChild(row);
+    });
+
+    const sortedReports = [...item.reports].sort((a, b) => {
+        return new Date(b.created_at) - new Date(a.created_at)
+            || b.id - a.id;
+    });
+
+    if (sortedReports.length === 0) {
+        reportHistory.textContent =
+            "投稿履歴はありません。";
+    }
+
+    sortedReports.forEach(report => {
+
+        const train = item.trains.find(
+            t => t.id === report.operation_train_id
+        );
+
+        const div = document.createElement("div");
+        div.className = "report-item";
+
+        const date = new Date(report.created_at);
+
+        div.textContent =
+            `${date.toLocaleString("ja-JP")} / ` +
+            `${train?.train_number || "不明"} / ` +
+            `${report.formation_number}`;
+
+        reportHistory.appendChild(div);
+    });
+
+    detailSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+}
+
+// =====================================
+// イベント
+// =====================================
+
+companySelect.addEventListener("change", async () => {
+    try {
+        await loadLines();
+    } catch (error) {
+        console.error(error);
+        message.textContent =
+            "路線情報の取得に失敗しました。";
+    }
+});
+
+lineSelect.addEventListener(
+    "change",
+    renderOperations
+);
+
+keywordInput.addEventListener(
+    "input",
+    renderOperations
+);
+
+statusFilter.addEventListener(
+    "change",
+    renderOperations
+);
+
+dateInput.addEventListener(
+    "change",
+    loadOperations
+);
+
+// =====================================
+// 初期化
+// =====================================
+
 async function initializePage() {
-    await loadCompanies();
-    await loadOperations();
+
+    try {
+        await loadCompanies();
+        await loadOperations();
+    } catch (error) {
+        console.error(error);
+        message.textContent =
+            "初期化に失敗しました：" + error.message;
+    }
 }
 
 initializePage();
-    
+
 </script>
 
 </body>
