@@ -372,123 +372,210 @@
                     `${reports.length}件の投稿があります。`;
             }
         }
-
-        // =====================================
-        // 訂正画面
-        // =====================================
-
-        async function startEdit(report) {
-
-            if (busy) return;
-
-            editingReport = report;
-
-            formationSelect.disabled = true;
-            formationSelect.replaceChildren();
-            formationSelect.add(new Option("読み込み中...", ""));
-
-            const train = report.operation_trains;
-
-            const lineId = train?.line_id;
-
-            const companyId =
-                train?.operation_master?.company_id;
-
-            if (!lineId || !companyId) {
-                message.textContent =
-                    "路線または鉄道会社を取得できませんでした。";
-                editingReport = null;
-                return;
-            }
-
-            // 路線に登録された編成IDを取得
-            const { data: links, error: linkError } =
-                await supabaseClient
-                    .from("formation_lines")
-                    .select("formation_id")
-                    .eq("line_id", lineId);
-
-            if (linkError) {
-                console.error(linkError);
-                message.textContent =
-                    "路線別編成情報の取得に失敗しました。";
-                editingReport = null;
-                return;
-            }
-
-            const formationIds = [
-                ...new Set((links || []).map(item => item.formation_id))
-            ];
-
-            formationSelect.replaceChildren();
-            formationSelect.add(
-                new Option("編成を選択してください", "")
-            );
-
-            if (formationIds.length === 0) {
-                message.textContent =
-                    "この路線には編成が登録されていません。";
-                editingReport = null;
-                return;
-            }
-
-            // 対象編成の詳細を取得
-            const { data, error } = await supabaseClient
-                .from("train_formations")
-                .select(`
-                    id,
-                    formation_number,
-                    company_id,
-                    train_types (
-                        type_name
-                    )
-                `)
-                .in("id", formationIds)
-                .eq("company_id", companyId)
-                .order("formation_number");
-
-            if (error) {
-                console.error(error);
-                message.textContent =
-                    "編成一覧の取得に失敗しました。";
-                editingReport = null;
-                return;
-            }
-
-            (data || []).forEach(formation => {
-
-                const typeName =
-                    formation.train_types?.type_name || "";
-
-                formationSelect.add(
-                    new Option(
-                        `${formation.formation_number}（${typeName}）`,
-                        formation.id
-                    )
-                );
-            });
-
-            formationSelect.value =
-                String(report.formation_id ?? "");
-
-            if (formationSelect.selectedIndex < 0) {
-                formationSelect.value = "";
-            }
-
-            formationSelect.disabled = false;
-
-            document.getElementById("vehicleChange").checked =
-                report.is_vehicle_change;
-
-            document.getElementById("remarks").value =
-                report.remarks || "";
-
-            editSection.hidden = false;
-
-            editSection.scrollIntoView({
-                behavior: "smooth"
-            });
-        }
+                
+         // =====================================
+         // 投稿訂正画面（複数路線対応）
+         // =====================================
+         
+         async function startEdit(report) {
+         
+             if (busy) return;
+         
+             editingReport = null;
+             editSection.hidden = true;
+         
+             formationSelect.disabled = true;
+             formationSelect.replaceChildren();
+         
+             formationSelect.add(
+                 new Option("読み込み中...", "")
+             );
+         
+             const trainId = report.operation_train_id;
+         
+             const companyId =
+                 report.operation_trains
+                     ?.operation_master
+                     ?.company_id;
+         
+             if (!trainId || !companyId) {
+         
+                 message.textContent =
+                     "列車または鉄道会社を取得できませんでした。";
+         
+                 return;
+             }
+         
+             // =====================================
+             // 1. 列車の全走行路線を取得
+             // =====================================
+         
+             const { data: trainLines, error: lineError } =
+                 await supabaseClient
+                     .from("operation_train_lines")
+                     .select("line_id")
+                     .eq("operation_train_id", trainId);
+         
+             if (lineError) {
+         
+                 console.error(lineError);
+         
+                 message.textContent =
+                     "走行路線の取得に失敗しました。";
+         
+                 return;
+             }
+         
+             const lineIds = [
+                 ...new Set(
+                     (trainLines || []).map(item => item.line_id)
+                 )
+             ];
+         
+             if (lineIds.length === 0) {
+         
+                 message.textContent =
+                     "この列車には走行路線が登録されていません。";
+         
+                 return;
+             }
+         
+             // =====================================
+             // 2. 路線に対応する編成を取得
+             // =====================================
+         
+             const { data: links, error: linkError } =
+                 await supabaseClient
+                     .from("formation_lines")
+                     .select("formation_id, line_id")
+                     .in("line_id", lineIds);
+         
+             if (linkError) {
+         
+                 console.error(linkError);
+         
+                 message.textContent =
+                     "路線別編成情報の取得に失敗しました。";
+         
+                 return;
+             }
+         
+             // =====================================
+             // 3. 全路線に対応する編成だけ抽出
+             // =====================================
+         
+             const counts = new Map();
+         
+             (links || []).forEach(link => {
+         
+                 if (!counts.has(link.formation_id)) {
+         
+                     counts.set(
+                         link.formation_id,
+                         new Set()
+                     );
+                 }
+         
+                 counts.get(link.formation_id)
+                     .add(link.line_id);
+             });
+         
+             const formationIds = [...counts.entries()]
+                 .filter(([, lines]) =>
+                     lines.size === lineIds.length
+                 )
+                 .map(([formationId]) => formationId);
+         
+             if (formationIds.length === 0) {
+         
+                 message.textContent =
+                     "すべての走行路線に対応する編成がありません。";
+         
+                 return;
+             }
+         
+             // =====================================
+             // 4. 編成マスターを取得
+             // =====================================
+         
+             const { data, error } =
+                 await supabaseClient
+                     .from("train_formations")
+                     .select(`
+                         id,
+                         formation_number,
+                         company_id,
+                         train_types (
+                             type_name
+                         )
+                     `)
+                     .in("id", formationIds)
+                     .eq("company_id", companyId)
+                     .order("formation_number");
+         
+             if (error) {
+         
+                 console.error(error);
+         
+                 message.textContent =
+                     "編成一覧の取得に失敗しました。";
+         
+                 return;
+             }
+         
+             // =====================================
+             // 5. 選択肢を作成
+             // =====================================
+         
+             formationSelect.replaceChildren();
+         
+             formationSelect.add(
+                 new Option("編成番号を選択してください", "")
+             );
+         
+             (data || []).forEach(formation => {
+         
+                 const typeName =
+                     formation.train_types?.type_name || "";
+         
+                 const label = typeName
+                     ? `${formation.formation_number}（${typeName}）`
+                     : formation.formation_number;
+         
+                 formationSelect.add(
+                     new Option(label, formation.id)
+                 );
+             });
+         
+             // 現在登録されている編成を初期選択
+             formationSelect.value =
+                 String(report.formation_id ?? "");
+         
+             if (formationSelect.selectedIndex < 0) {
+                 formationSelect.value = "";
+             }
+         
+             formationSelect.disabled =
+                 (data || []).length === 0;
+         
+             // =====================================
+             // 6. その他の投稿内容を復元
+             // =====================================
+         
+             document.getElementById("vehicleChange").checked =
+                 Boolean(report.is_vehicle_change);
+         
+             document.getElementById("remarks").value =
+                 report.remarks || "";
+         
+             editingReport = report;
+         
+             editSection.hidden = false;
+         
+             editSection.scrollIntoView({
+                 behavior: "smooth"
+             });
+         }
 
         // =====================================
         // 訂正保存
