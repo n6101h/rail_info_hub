@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>投稿管理 | Rail Info Hub</title>
+
+<link rel="stylesheet" href="css/navigation.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: #f5f6fa;
+}
+
+header {
+    background: #174a78;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+main {
+    max-width: 1000px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    border-bottom: 2px solid #174a78;
+    padding-bottom: 10px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+th {
+    background: #174a78;
+    color: white;
+}
+
+button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin: 3px;
+}
+
+.edit-button,
+.save-button {
+    background: #174a78;
+    color: white;
+}
+
+.delete-button {
+    background: #b73535;
+    color: white;
+}
+
+.cancel-button {
+    background: #ddd;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+select,
+textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.checkbox-label input {
+    width: auto;
+}
+
+#message {
+    white-space: pre-wrap;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 700px) {
+    main {
+        padding: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Rail Info Hub</h1>
+    <p>投稿管理</p>
+</header>
+
+<nav id="globalNav" aria-label="メインメニュー"></nav>
+
+<main>
+
+<section>
+    <h2>自分の投稿一覧</h2>
+
+    <p id="loginStatus">ログイン状態を確認中...</p>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>運行日</th>
+                    <th>列車番号</th>
+                    <th>編成番号</th>
+                    <th>車両交換</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+
+            <tbody id="reportTable"></tbody>
+        </table>
+    </div>
+
+    <p id="message" role="status" aria-live="polite"></p>
+</section>
+
+<section id="editSection" hidden>
+
+    <h2>投稿の訂正</h2>
+
+    <form id="editForm">
+
+        <label for="formation">
+            編成番号
+        </label>
+
+        <select id="formation" required></select>
+
+        <label class="checkbox-label">
+            <input type="checkbox" id="vehicleChange">
+            この列車から車両交換
+        </label>
+
+        <label for="remarks">
+            備考
+        </label>
+
+        <textarea id="remarks" rows="4"
+                  maxlength="1000"></textarea>
+
+        <button type="submit" class="save-button">
+            訂正を保存
+        </button>
+
+        <button type="button"
+                id="cancelButton"
+                class="cancel-button">
+            キャンセル
+        </button>
+
+    </form>
+
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/navigation.js"></script>
+
+<script>
+
+const reportTable =
+    document.getElementById("reportTable");
+
+const message =
+    document.getElementById("message");
+
+const editSection =
+    document.getElementById("editSection");
+
+const formationSelect =
+    document.getElementById("formation");
+
+let currentUser = null;
+let reports = [];
+let editingReport = null;
+let busy = false;
+
+// =====================================
+// ログイン確認
+// =====================================
+
+async function initialize() {
+
+    const { data, error } =
+        await supabaseClient.auth.getUser();
+
+    if (error || !data.user) {
+        document.getElementById("loginStatus")
+            .textContent = "ログインが必要です。";
+
+        message.textContent =
+            "login.htmlからログインしてください。";
+        return;
+    }
+
+    currentUser = data.user;
+
+    document.getElementById("loginStatus")
+        .textContent = "ログイン済み";
+
+    await loadReports();
+}
+
+// =====================================
+// 自分の投稿を取得
+// =====================================
+
+async function loadReports() {
+
+    const { data, error } = await supabaseClient
+        .from("operation_reports")
+        .select(`
+            id,
+            operation_date,
+            operation_train_id,
+            formation_id,
+            formation_number,
+            is_vehicle_change,
+            remarks,
+            created_at,
+            operation_trains (
+                train_number,
+                operation_master (
+                    company_id
+                )
+            )
+        `)
+        .eq("user_id", currentUser.id)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false });
+
+    if (error) {
+        console.error(error);
+        message.textContent =
+            "投稿一覧の取得に失敗しました：" +
+            error.message;
+        return;
+    }
+
+    reports = data || [];
+    renderReports();
+}
+
+// =====================================
+// 投稿一覧表示
+// =====================================
+
+function renderReports() {
+
+    reportTable.replaceChildren();
+
+    reports.forEach(report => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            report.operation_date,
+            report.operation_trains?.train_number || "不明",
+            report.formation_number,
+            report.is_vehicle_change ? "あり" : "なし"
+        ];
+
+        values.forEach(value => {
+            const td = document.createElement("td");
+            td.textContent = value;
+            row.appendChild(td);
+        });
+
+        const actionCell = document.createElement("td");
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-button";
+        editButton.textContent = "訂正";
+
+        editButton.addEventListener("click", () => {
+            startEdit(report);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = "削除";
+
+        deleteButton.addEventListener("click", () => {
+            deleteReport(report);
+        });
+
+        actionCell.append(editButton, deleteButton);
+        row.appendChild(actionCell);
+
+        reportTable.appendChild(row);
+    });
+
+    if (reports.length === 0) {
+        message.textContent = "投稿はありません。";
+    } else {
+        message.textContent =
+            `${reports.length}件の投稿があります。`;
+    }
+}
+
+// =====================================
+// 訂正画面
+// =====================================
+
+async function startEdit(report) {
+
+    if (busy) return;
+
+    editingReport = report;
+
+    formationSelect.disabled = true;
+    formationSelect.replaceChildren();
+    formationSelect.add(new Option("読み込み中...", ""));
+
+    const companyId =
+        report.operation_trains
+            ?.operation_master
+            ?.company_id;
+
+    if (!companyId) {
+        message.textContent =
+            "鉄道会社を取得できませんでした。";
+        editingReport = null;
+        return;
+    }
+
+    const { data, error } = await supabaseClient
+        .from("train_formations")
+        .select("id, formation_number")
+        .eq("company_id", companyId)
+        .order("formation_number");
+
+    if (error) {
+        message.textContent =
+            "編成一覧の取得に失敗しました。";
+        editingReport = null;
+        return;
+    }
+
+    formationSelect.replaceChildren();
+
+    (data || []).forEach(formation => {
+        formationSelect.add(
+            new Option(
+                formation.formation_number,
+                formation.id
+            )
+        );
+    });
+
+    formationSelect.value =
+        String(report.formation_id ?? "");
+
+    if (formationSelect.selectedIndex < 0) {
+        formationSelect.add(
+            new Option("編成を選択してください", "")
+        );
+        formationSelect.value = "";
+    }
+
+    formationSelect.disabled = false;
+
+    document.getElementById("vehicleChange").checked =
+        report.is_vehicle_change;
+
+    document.getElementById("remarks").value =
+        report.remarks || "";
+
+    editSection.hidden = false;
+
+    editSection.scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// =====================================
+// 訂正保存
+// =====================================
+
+document.getElementById("editForm")
+.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (!editingReport || busy) return;
+
+    const formationId = Number(formationSelect.value);
+
+    if (!Number.isSafeInteger(formationId) || formationId <= 0) {
+        message.textContent = "編成を選択してください。";
+        return;
+    }
+
+    busy = true;
+
+    try {
+
+        const { error } = await supabaseClient.rpc(
+            "edit_own_report",
+            {
+                p_report_id: editingReport.id,
+                p_formation_id: formationId,
+                p_is_vehicle_change:
+                    document.getElementById("vehicleChange").checked,
+                p_remarks:
+                    document.getElementById("remarks").value
+            }
+        );
+
+        if (error) throw error;
+
+        editSection.hidden = true;
+        editingReport = null;
+
+        await loadReports();
+
+        message.textContent = "投稿を訂正しました。";
+
+    } catch (error) {
+
+        console.error(error);
+        message.textContent =
+            "訂正に失敗しました：" + error.message;
+
+    } finally {
+        busy = false;
+    }
+});
+
+// =====================================
+// 自己削除
+// =====================================
+
+async function deleteReport(report) {
+
+    if (busy) return;
+
+    if (!confirm(
+        "この投稿を削除しますか？\n" +
+        "削除すると運用判定から除外されます。"
+    )) {
+        return;
+    }
+
+    busy = true;
+
+    try {
+
+        const { error } = await supabaseClient.rpc(
+            "delete_own_report",
+            {
+                p_report_id: report.id
+            }
+        );
+
+        if (error) throw error;
+
+        editSection.hidden = true;
+        editingReport = null;
+
+        await loadReports();
+
+        message.textContent = "投稿を削除しました。";
+
+    } catch (error) {
+
+        console.error(error);
+        message.textContent =
+            "削除に失敗しました：" + error.message;
+
+    } finally {
+        busy = false;
+    }
+}
+
+// =====================================
+// キャンセル
+// =====================================
+
+document.getElementById("cancelButton")
+.addEventListener("click", () => {
+
+    if (busy) return;
+
+    editSection.hidden = true;
+    editingReport = null;
+});
+
+// =====================================
+// 初期化
+// =====================================
+
+initialize();
+
+</script>
+
+</body>
+</html>
