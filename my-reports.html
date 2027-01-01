@@ -139,32 +139,32 @@ textarea {
 
 <main>
 
-<section>
-    <h2>自分の投稿一覧</h2>
+<section>    
+      <h2>自分の投稿一覧</h2>
+      <p id="loginStatus">ログイン状態を確認中...</p>
+      
+      <div class="table-scroll">      
+            <table>                      
+                  <thead>                      
+                        <tr>                              
+                              <th>運行日</th>                            
+                              <th>鉄道会社</th>
+                              <th>路線</th>
+                              <th>列車番号</th>
+                              <th>編成番号</th>
+                              <th>車両交換</th>
+                              <th>操作</th>
+                        </tr>
+                  </thead>
+                  <tbody id="reportTable"></tbody>        
+            </table>
+      </div>
 
-    <p id="loginStatus">ログイン状態を確認中...</p>
-
-    <div class="table-scroll">
-        <table>
-            <thead>
-                <tr>
-                    <th>運行日</th>
-                    <th>列車番号</th>
-                    <th>編成番号</th>
-                    <th>車両交換</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-
-            <tbody id="reportTable"></tbody>
-        </table>
-    </div>
-
-    <p id="message" role="status" aria-live="polite"></p>
+      <p id="message" role="status" aria-live="polite"></p>
 </section>
 
 <section id="editSection" hidden>
-
+       
     <h2>投稿の訂正</h2>
 
     <form id="editForm">
@@ -258,24 +258,37 @@ async function initialize() {
 
 async function loadReports() {
 
-    const { data, error } = await supabaseClient
-        .from("operation_reports")
-        .select(`
-            id,
-            operation_date,
-            operation_train_id,
-            formation_id,
-            formation_number,
-            is_vehicle_change,
-            remarks,
-            created_at,
-            operation_trains (
-                train_number,
-                operation_master (
-                    company_id
+    
+      const { data, error } = await supabaseClient
+            .from("operation_reports")  
+            .select(`
+                id,
+                operation_date,
+                operation_train_id,
+                formation_id,
+                formation_number,
+                is_vehicle_change,
+                remarks,
+                created_at,
+            
+                operation_trains (
+                    train_number,
+                    line_id,
+            
+                    railway_lines (
+                        line_name
+                    ),
+            
+                    operation_master (
+                        company_id,
+            
+                        railway_companies (
+                            company_name
+                        )
+                    )
                 )
-            )
-        `)
+            `)     
+            
         .eq("user_id", currentUser.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -303,15 +316,25 @@ function renderReports() {
 
     reports.forEach(report => {
 
-        const row = document.createElement("tr");
-
-        const values = [
-            report.operation_date,
-            report.operation_trains?.train_number || "不明",
-            report.formation_number,
-            report.is_vehicle_change ? "あり" : "なし"
-        ];
-
+            const row = document.createElement("tr");
+  
+            const train = report.operation_trains;
+            
+            const company =
+                train?.operation_master?.railway_companies;
+            
+            const line =
+                train?.railway_lines;
+            
+            const values = [
+                report.operation_date,
+                company?.company_name || "不明",
+                line?.line_name || "不明",
+                train?.train_number || "不明",
+                report.formation_number,
+                report.is_vehicle_change ? "あり" : "なし"
+            ];
+          
         values.forEach(value => {
             const td = document.createElement("td");
             td.textContent = value;
@@ -366,37 +389,82 @@ async function startEdit(report) {
     formationSelect.replaceChildren();
     formationSelect.add(new Option("読み込み中...", ""));
 
-    const companyId =
-        report.operation_trains
-            ?.operation_master
-            ?.company_id;
+    const train = report.operation_trains;
 
-    if (!companyId) {
+    const lineId = train?.line_id;
+
+    const companyId =
+        train?.operation_master?.company_id;
+
+    if (!lineId || !companyId) {
         message.textContent =
-            "鉄道会社を取得できませんでした。";
+            "路線または鉄道会社を取得できませんでした。";
         editingReport = null;
         return;
     }
 
+    // 路線に登録された編成IDを取得
+    const { data: links, error: linkError } =
+        await supabaseClient
+            .from("formation_lines")
+            .select("formation_id")
+            .eq("line_id", lineId);
+
+    if (linkError) {
+        console.error(linkError);
+        message.textContent =
+            "路線別編成情報の取得に失敗しました。";
+        editingReport = null;
+        return;
+    }
+
+    const formationIds = [
+        ...new Set((links || []).map(item => item.formation_id))
+    ];
+
+    formationSelect.replaceChildren();
+    formationSelect.add(
+        new Option("編成を選択してください", "")
+    );
+
+    if (formationIds.length === 0) {
+        message.textContent =
+            "この路線には編成が登録されていません。";
+        editingReport = null;
+        return;
+    }
+
+    // 対象編成の詳細を取得
     const { data, error } = await supabaseClient
         .from("train_formations")
-        .select("id, formation_number")
+        .select(`
+            id,
+            formation_number,
+            company_id,
+            train_types (
+                type_name
+            )
+        `)
+        .in("id", formationIds)
         .eq("company_id", companyId)
         .order("formation_number");
 
     if (error) {
+        console.error(error);
         message.textContent =
             "編成一覧の取得に失敗しました。";
         editingReport = null;
         return;
     }
 
-    formationSelect.replaceChildren();
-
     (data || []).forEach(formation => {
+
+        const typeName =
+            formation.train_types?.type_name || "";
+
         formationSelect.add(
             new Option(
-                formation.formation_number,
+                `${formation.formation_number}（${typeName}）`,
                 formation.id
             )
         );
@@ -406,9 +474,6 @@ async function startEdit(report) {
         String(report.formation_id ?? "");
 
     if (formationSelect.selectedIndex < 0) {
-        formationSelect.add(
-            new Option("編成を選択してください", "")
-        );
         formationSelect.value = "";
     }
 
