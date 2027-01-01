@@ -545,17 +545,24 @@
                         railway_companies (              
                             company_name  
                         ),
+                        
                         timetable_versions (
                             valid_from,
                             valid_to          
-                        ),
+                        ),                  
+              
                         operation_trains (
                             id,
                             sequence_number,
                             train_number,
-                            line_id,
-                            railway_lines (
-                                line_name
+                        
+                            operation_train_lines (
+                                line_id,
+                                sequence_number,
+                        
+                                railway_lines (
+                                    line_name
+                                )
                             )
                         )
                     `)
@@ -616,24 +623,64 @@
                     trains,
                     relatedReports
                 );
-                            
+                                            
                 return {
                     id: item.id,
+                
                     companyId: item.company_id,
-                    company: item.railway_companies?.company_name || "",
+                
+                    company:
+                        item.railway_companies?.company_name || "",
+                
                     operation: item.operation_number,
+                
                     dayType: item.day_type,
-                    validFrom: item.timetable_versions?.valid_from || "",
-                    validTo: item.timetable_versions?.valid_to || null,
-                    lineIds: [...new Set(trains.map(t => t.line_id))],
-                    line: [...new Set(
-                        trains.map(t => t.railway_lines?.line_name)
-                            .filter(Boolean)
-                    )].join("・"),
+                
+                    validFrom:
+                        item.timetable_versions?.valid_from || "",
+                
+                    validTo:
+                        item.timetable_versions?.valid_to || null,
+                
+                    // =====================================
+                    // 複数路線対応：路線ID
+                    // =====================================
+                
+                    lineIds: [
+                        ...new Set(
+                            trains.flatMap(train =>
+                                (train.operation_train_lines || [])
+                                    .map(link => link.line_id)
+                            )
+                        )
+                    ],
+                
+                    // =====================================
+                    // 複数路線対応：路線名
+                    // =====================================
+                
+                    line: [
+                        ...new Set(
+                            trains.flatMap(train =>
+                                (train.operation_train_lines || [])
+                                    .sort((a, b) =>
+                                        a.sequence_number - b.sequence_number
+                                    )
+                                    .map(link =>
+                                        link.railway_lines?.line_name
+                                    )
+                            ).filter(Boolean)
+                        )
+                    ].join("・"),
+                
                     formation: judgment.formation,
+                
                     status: judgment.status,
+                
                     trains: judgment.trains,
+                
                     masterTrains: trains,
+                
                     reports: relatedReports
                 };
             });
