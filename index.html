@@ -1,83 +1,91 @@
 <!DOCTYPE html>
 <html lang="ja">
 
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<head>    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Rail Info Hub</title>
+    <title>Rail Info Hub</title>
+    
+    <link rel="stylesheet" href="css/navigation.css">
+    
+    <style>
+    
 
-<link rel="stylesheet" href="css/navigation.css">
 
-<style>
-body {
-    margin: 0;
-    font-family: sans-serif;
-    background: #f5f6fa;
-}
 
-header {
-    background: #174a78;
-    color: white;
-    padding: 20px;
-    text-align: center;
-}
- 
-header h1 {
-    margin: 0;
-}
+    
+        body {    
+            margin: 0;
+            font-family: sans-serif;
+            background: #f5f6fa;
+        }
 
-header p {
-    margin-bottom: 0;
-}  
+        header {
+            background: #174a78;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin: 0;
+        }
 
-main {
-    max-width: 1000px;
-    margin: 30px auto;
-    padding: 20px;
-    background: white;
-    border-radius: 8px;
-}
+        header p {
+            margin-bottom: 0;
+        }  
 
-h2 {
-    border-bottom: 2px solid #174a78;
-    padding-bottom: 10px;
-}
-</style>
+        main {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        h2 {
+            border-bottom: 2px solid #174a78;
+            padding-bottom: 10px;
+        }
+    
+    </style>
+
 </head>
 
 <body>
 
-<header>
-<h1>Rail Info Hub</h1>
-<p>鉄道車両運用情報共有サイト</p>
-</header>
+    <header>
+        <h1>Rail Info Hub</h1>
+        <p>鉄道車両運用情報共有サイト</p>
+    </header>
 
-<nav id="globalNav" aria-label="メインメニュー"></nav>
+    <nav id="globalNav" aria-label="メインメニュー"></nav>
 
-<main>
+    <main>
 
-<h2>本日の車両運用情報</h2>
+    <h2>本日の車両運用情報</h2>
 
-<p>
-    名古屋エリアを中心とした
-    鉄道車両運用情報共有サイトです。
-</p>
+    <p>
+        名古屋エリアを中心とした
+        鉄道車両運用情報共有サイトです。
+    </p>
 
-<p>
-    登録ユーザーによる運用情報の投稿や、
-    編成ごとの運用履歴を閲覧できます。
-</p>
+    <p>              
+        登録ユーザーによる運用情報の投稿や、
+        編成ごとの運用履歴を閲覧できます。
+    </p>
 
-<h2>新着情報</h2>
+    <h2>新着情報</h2>
 
-<p>現在、サイトを準備しています。</p>
+    <p>現在、サイトを準備しています。</p>
 
-</main>
+    </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="js/navigation.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/navigation.js"></script>
 
 </body>
+
 </html>

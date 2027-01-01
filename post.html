@@ -2,756 +2,759 @@
 <html lang="ja">
     
 <head>    
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>編成情報投稿 | Rail Info Hub</title>
+    <title>編成情報投稿 | Rail Info Hub</title>
 
-<link rel="stylesheet" href="css/navigation.css">
+    <link rel="stylesheet" href="css/navigation.css">
 
-<style>
-* {
-    box-sizing: border-box;
-}
+    <style>
+        
+        * {
+            box-sizing: border-box;
+        }
 
-body {
-    margin: 0;
-    font-family: sans-serif;
-    background: #f5f6fa;
-    color: #222;
-}
+        body {
+            margin: 0;
+            font-family: sans-serif;
+            background: #f5f6fa;
+            color: #222;
+        }
 
-header {
-    background: #174a78;
-    color: white;
-    padding: 20px;
-    text-align: center;
-}
- 
-header h1 {
-    margin: 0;
-}
+        header {
+            background: #174a78;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        header h1 {
+            margin: 0;
+        }
 
-header p {
-    margin-bottom: 0;
-}  
+        header p {
+            margin-bottom: 0;
+        }  
 
-main {
-    max-width: 650px;
-    margin: 30px auto;
-    padding: 25px;
-    background: white;
-    border-radius: 8px;
-}
+        main {
+            max-width: 650px;
+            margin: 30px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 8px;
+        }
 
-label {
-    display: block;
-    margin-top: 15px;
-    font-weight: bold;
-}
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
 
-input,
-select,
-textarea {
-    width: 100%;
-    padding: 12px;
-    margin-top: 6px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font: inherit;
-}
-    
-input[type="checkbox"] {
-    width: auto;
-    margin-right: 8px;
-}
-    
-button {
-    font: inherit;
-}
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 6px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font: inherit;
+        }
+            
+        input[type="checkbox"] {
+            width: auto;
+            margin-right: 8px;
+        }
+            
+        button {
+            font: inherit;
+        }
 
-#submitButton {
-    width: 100%;
-    padding: 12px;
-    margin-top: 20px;
-    background: #174a78;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-}
+        #submitButton {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background: #174a78;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
 
-#submitButton:disabled {
-    background: #999;
-    cursor: not-allowed;
-}
+        #submitButton:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
 
-#message {
-    white-space: pre-wrap;
-}
+        #message {
+            white-space: pre-wrap;
+        }
 
-.info {
-    padding: 12px;
-    margin-top: 15px;
-    background: #edf4fb;
-    border-radius: 5px;
-}
+        .info {
+            padding: 12px;
+            margin-top: 15px;
+            background: #edf4fb;
+            border-radius: 5px;
+        }
 
-@media (max-width: 700px) {
-    main {
-        margin: 15px 10px;
-        padding: 15px;
-    }
-}
-</style>
+        @media (max-width: 700px) {
+            main {
+                margin: 15px 10px;
+                padding: 15px;
+            }
+        }
+    </style>
+   
 </head>
 
 <body>
 
-<header>
-    <h1>Rail Info Hub</h1>
-    <p>鉄道車両運用情報共有サイト</p>
-</header>
+    <header>
+        <h1>Rail Info Hub</h1>
+        <p>鉄道車両運用情報共有サイト</p>
+    </header>
 
-<nav id="globalNav" aria-label="メインメニュー"></nav>
+    <nav id="globalNav" aria-label="メインメニュー"></nav>
 
-<main>
+    <main>
 
-<h2>編成情報の新規投稿</h2>
+    <h2>編成情報の新規投稿</h2>
 
-<p id="loginStatus">ログイン状態を確認しています。</p>
+    <p id="loginStatus">ログイン状態を確認しています。</p>
 
-<form id="postForm">
+    <form id="postForm">
 
-    <label for="operationDate">運行日</label>
-    <input type="date" id="operationDate" required>
+        <label for="operationDate">運行日</label>
+        <input type="date" id="operationDate" required>
 
-    <label for="company">鉄道会社</label>
-    <select id="company" required>    
-        <option value="">鉄道会社を選択</option>
-    </select>
-    
-    <label for="line">路線</label>
-    <select id="line" required disabled>
-        <option value="">鉄道会社を選択してください</option>
-    </select>
-    
-    <label for="train">列車番号</label>
-    <select id="train" required disabled>
-        <option value="">路線を選択してください</option>
-    </select>
+        <label for="company">鉄道会社</label>
+        <select id="company" required>    
+            <option value="">鉄道会社を選択</option>
+        </select>
+        
+        <label for="line">路線</label>
+        <select id="line" required disabled>
+            <option value="">鉄道会社を選択してください</option>
+        </select>
+        
+        <label for="train">列車番号</label>
+        <select id="train" required disabled>
+            <option value="">路線を選択してください</option>
+        </select>
 
-    <label for="formation">編成番号</label>
-    <select id="formation" required disabled>
-        <option value="">列車番号を選択してください</option>
-    </select>
-    
-    <label>
-        <input type="checkbox" id="vehicleChange">
-        この列車から車両交換
-    </label>
-    
-    <label for="remarks">備考</label>
-    <textarea id="remarks" rows="5" maxlength="1000" placeholder="目撃場所や補足情報など"></textarea>
+        <label for="formation">編成番号</label>
+        <select id="formation" required disabled>
+            <option value="">列車番号を選択してください</option>
+        </select>
+        
+        <label>
+            <input type="checkbox" id="vehicleChange">
+            この列車から車両交換
+        </label>
+        
+        <label for="remarks">備考</label>
+        <textarea id="remarks" rows="5" maxlength="1000" placeholder="目撃場所や補足情報など"></textarea>
 
-    <button type="submit" id="submitButton" disabled>
-        投稿する
-    </button>
+        <button type="submit" id="submitButton" disabled>
+            投稿する
+        </button>
 
-</form>
+    </form>
 
-<p id="message" role="status" aria-live="polite"></p>
+    <p id="message" role="status" aria-live="polite"></p>
 
-<p><a href="operations.html">運用一覧へ戻る</a></p>
+    <p><a href="operations.html">運用一覧へ戻る</a></p>
 
-</main>
+    </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase.js"></script>
-<script src="js/navigation.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/navigation.js"></script>
 
-<script>
+    <script>
 
-// =====================================
-// HTML要素
-// =====================================
+    // =====================================
+    // HTML要素
+    // =====================================
 
-const dateInput =
-    document.getElementById("operationDate");
+    const dateInput =
+        document.getElementById("operationDate");
 
-const companySelect =
-    document.getElementById("company");
+    const companySelect =
+        document.getElementById("company");
 
-const lineSelect =
-    document.getElementById("line");
-    
-const trainSelect =
-    document.getElementById("train");
+    const lineSelect =
+        document.getElementById("line");
+        
+    const trainSelect =
+        document.getElementById("train");
 
-const formationSelect =
-    document.getElementById("formation");
+    const formationSelect =
+        document.getElementById("formation");
 
-const message =
-    document.getElementById("message");
+    const message =
+        document.getElementById("message");
 
-const submitButton =
-    document.getElementById("submitButton");
+    const submitButton =
+        document.getElementById("submitButton");
 
-const loginStatus =
-    document.getElementById("loginStatus");
+    const loginStatus =
+        document.getElementById("loginStatus");
 
-// =====================================
-// データ保持
-// =====================================
+    // =====================================
+    // データ保持
+    // =====================================
 
-let trainData = [];
-let formationData = [];
+    let trainData = [];
+    let formationData = [];
 
-let currentUser = null;
-let loading = false;
+    let currentUser = null;
+    let loading = false;
 
-// =====================================
-// 日付初期設定
-// =====================================
+    // =====================================
+    // 日付初期設定
+    // =====================================
 
-const today = new Date();
+    const today = new Date();
 
-dateInput.value =
-    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    dateInput.value =
+        `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-// =====================================
-// 投稿ボタンの状態更新
-// =====================================
+    // =====================================
+    // 投稿ボタンの状態更新
+    // =====================================
 
-function updateSubmitButton() {
+    function updateSubmitButton() {
 
-    submitButton.disabled =
-        loading ||
-        !currentUser ||
-        !dateInput.value ||
-        !trainSelect.value ||
-        !formationSelect.value;
-}
-
-// =====================================
-// ログイン確認
-// =====================================
-
-async function checkLogin() {
-
-    const { data, error } =
-        await supabaseClient.auth.getUser();
-
-    if (error || !data.user) {
-
-        currentUser = null;
-
-        loginStatus.textContent =
-            "投稿にはログインが必要です。";
-
-        message.textContent =
-            "ログインページからログインしてください。";
-
-    } else {
-
-        currentUser = data.user;
-
-        loginStatus.textContent =
-            "ログイン済み";
+        submitButton.disabled =
+            loading ||
+            !currentUser ||
+            !dateInput.value ||
+            !trainSelect.value ||
+            !formationSelect.value;
     }
 
-    updateSubmitButton();
-}
+    // =====================================
+    // ログイン確認
+    // =====================================
 
-// =====================================
-// 鉄道会社一覧取得
-// =====================================
+    async function checkLogin() {
 
-async function loadCompanies() {
+        const { data, error } =
+            await supabaseClient.auth.getUser();
 
-    const { data, error } = await supabaseClient
-        .from("railway_companies")
-        .select("id, company_name")
-        .order("id");
+        if (error || !data.user) {
 
-    if (error) {
-        console.error(error);
-        message.textContent =
-            "鉄道会社の取得に失敗しました。";
-        return;
-    }
+            currentUser = null;
 
-    companySelect.replaceChildren();
+            loginStatus.textContent =
+                "投稿にはログインが必要です。";
 
-    companySelect.add(
-        new Option("鉄道会社を選択", "")
-    );
+            message.textContent =
+                "ログインページからログインしてください。";
 
-    (data || []).forEach(company => {
+        } else {
 
-        companySelect.add(
-            new Option(
-                company.company_name,
-                company.id
-            )
-        );
-    });
-}    
-    
-// =====================================
-// 路線一覧取得
-// =====================================
-    
-async function loadLines() {
+            currentUser = data.user;
 
-    const companyId = companySelect.value;
-
-    lineSelect.replaceChildren();
-    lineSelect.add(
-        new Option("路線を選択", "")
-    );
-
-    lineSelect.disabled = true;
-
-    trainSelect.replaceChildren();
-    trainSelect.add(
-        new Option("路線を選択してください", "")
-    );
-    trainSelect.disabled = true;
-
-    formationSelect.replaceChildren();
-    formationSelect.add(
-        new Option("列車番号を選択してください", "")
-    );
-    formationSelect.disabled = true;
-
-    trainData = [];
-    formationData = [];
-
-    if (!companyId) {
-        updateSubmitButton();
-        return;
-    }
-
-    const { data, error } = await supabaseClient
-        .from("railway_lines")
-        .select("id, line_name")
-        .eq("company_id", Number(companyId))
-        .order("id");
-
-    if (error) {
-        console.error(error);
-        message.textContent =
-            "路線の取得に失敗しました。";
-        return;
-    }
-
-    (data || []).forEach(line => {
-
-        lineSelect.add(
-            new Option(line.line_name, line.id)
-        );
-    });
-
-    lineSelect.disabled = false;
-
-    updateSubmitButton();
-}
-     
-// =====================================
-// 列車番号一覧取得
-// =====================================
-
-async function loadTrains() {
-
-    const companyId = Number(companySelect.value);
-    const lineId = Number(lineSelect.value);
-
-    trainSelect.replaceChildren();
-    trainSelect.add(
-        new Option("列車番号を選択", "")
-    );
-
-    trainSelect.disabled = true;
-
-    formationSelect.replaceChildren();
-    formationSelect.add(
-        new Option("列車番号を選択してください", "")
-    );
-
-    formationSelect.disabled = true;
-
-    trainData = [];
-    formationData = [];
-
-    if (!companyId || !lineId) {
-        updateSubmitButton();
-        return;
-    }
-
-    // 路線に対応する列車IDを取得
-    const { data: links, error: linkError } =
-        await supabaseClient
-            .from("operation_train_lines")
-            .select("operation_train_id")
-            .eq("line_id", lineId);
-
-    if (linkError) {
-        console.error(linkError);
-        message.textContent =
-            "列車と路線の対応情報を取得できません。";
-        return;
-    }
-
-    const trainIds = [
-        ...new Set(
-            (links || []).map(item => item.operation_train_id)
-        )
-    ];
-
-    if (trainIds.length === 0) {
-        message.textContent =
-            "この路線には列車が登録されていません。";
-        updateSubmitButton();
-        return;
-    }
-
-    // 列車情報を取得
-    const { data, error } = await supabaseClient
-        .from("operation_trains")
-        .select(`
-            id,
-            train_number,
-            sequence_number,
-            operation_master (
-                operation_number,
-                company_id,
-                railway_companies (
-                    company_name
-                )
-            )
-        `)
-        .in("id", trainIds)
-        .order("id");
-
-    if (error) {
-        console.error(error);
-        message.textContent =
-            "列車番号の取得に失敗しました。";
-        return;
-    }
-
-    trainData = (data || []).filter(train =>
-        train.operation_master?.company_id === companyId
-    );
-
-    trainData.forEach(train => {
-
-        const operationNumber =
-            train.operation_master?.operation_number || "";
-
-        const label =
-            `${train.train_number}（${operationNumber}運用）`;
-
-        trainSelect.add(
-            new Option(label, train.id)
-        );
-    });
-
-    trainSelect.disabled = trainData.length === 0;
-
-    message.textContent =
-        trainData.length === 0
-            ? "対象の列車がありません。"
-            : "";
-
-    updateSubmitButton();
-}
-
-// =====================================
-// 編成一覧取得
-// =====================================
-
-async function loadFormations() {
-
-    const selectedTrain = trainData.find(
-        train => String(train.id) === trainSelect.value
-    );
-
-    formationSelect.replaceChildren();
-    formationSelect.add(
-        new Option("編成番号を選択", "")
-    );
-
-    formationSelect.disabled = true;
-    formationData = [];
-
-    if (!selectedTrain) {
-        updateSubmitButton();
-        return;
-    }
-
-    const companyId =
-        selectedTrain.operation_master?.company_id;
-
-    const { data: trainLines, error: lineError } =
-        await supabaseClient
-            .from("operation_train_lines")
-            .select("line_id")
-            .eq("operation_train_id", selectedTrain.id);
-
-    if (lineError) {
-        console.error(lineError);
-        message.textContent =
-            "走行路線の取得に失敗しました。";
-        return;
-    }
-
-    const lineIds = [
-        ...new Set(
-            (trainLines || []).map(item => item.line_id)
-        )
-    ];
-
-    if (lineIds.length === 0) {
-        message.textContent =
-            "この列車には走行路線が登録されていません。";
-        return;
-    }
-
-    // 全走行路線に対応する編成を探す
-    const { data: links, error: linkError } =
-        await supabaseClient
-            .from("formation_lines")
-            .select("formation_id, line_id")
-            .in("line_id", lineIds);
-
-    if (linkError) {
-        console.error(linkError);
-        message.textContent =
-            "編成と路線の対応情報を取得できません。";
-        return;
-    }
-
-    const counts = new Map();
-
-    (links || []).forEach(link => {
-
-        if (!counts.has(link.formation_id)) {
-            counts.set(link.formation_id, new Set());
+            loginStatus.textContent =
+                "ログイン済み";
         }
 
-        counts.get(link.formation_id).add(link.line_id);
-    });
-
-    const formationIds = [...counts.entries()]
-        .filter(([, lines]) =>
-            lines.size === lineIds.length
-        )
-        .map(([formationId]) => formationId);
-
-    if (formationIds.length === 0) {
-        message.textContent =
-            "すべての走行路線に対応する編成がありません。";
-        return;
+        updateSubmitButton();
     }
 
-    const { data, error } = await supabaseClient
-        .from("train_formations")
-        .select(`
-            id,
-            formation_number,
-            company_id,
-            train_types (
-                type_name
-            )
-        `)
-        .in("id", formationIds)
-        .eq("company_id", companyId)
-        .order("formation_number");
+    // =====================================
+    // 鉄道会社一覧取得
+    // =====================================
 
-    if (error) {
-        console.error(error);
-        message.textContent =
-            "編成一覧の取得に失敗しました。";
-        return;
-    }
+    async function loadCompanies() {
 
-    formationData = data || [];
+        const { data, error } = await supabaseClient
+            .from("railway_companies")
+            .select("id, company_name")
+            .order("id");
 
-    formationData.forEach(formation => {
+        if (error) {
+            console.error(error);
+            message.textContent =
+                "鉄道会社の取得に失敗しました。";
+            return;
+        }
 
-        const typeName =
-            formation.train_types?.type_name || "";
+        companySelect.replaceChildren();
 
-        formationSelect.add(
-            new Option(
-                `${formation.formation_number}（${typeName}）`,
-                formation.id
-            )
+        companySelect.add(
+            new Option("鉄道会社を選択", "")
         );
+
+        (data || []).forEach(company => {
+
+            companySelect.add(
+                new Option(
+                    company.company_name,
+                    company.id
+                )
+            );
+        });
+    }    
+        
+    // =====================================
+    // 路線一覧取得
+    // =====================================
+        
+    async function loadLines() {
+
+        const companyId = companySelect.value;
+
+        lineSelect.replaceChildren();
+        lineSelect.add(
+            new Option("路線を選択", "")
+        );
+
+        lineSelect.disabled = true;
+
+        trainSelect.replaceChildren();
+        trainSelect.add(
+            new Option("路線を選択してください", "")
+        );
+        trainSelect.disabled = true;
+
+        formationSelect.replaceChildren();
+        formationSelect.add(
+            new Option("列車番号を選択してください", "")
+        );
+        formationSelect.disabled = true;
+
+        trainData = [];
+        formationData = [];
+
+        if (!companyId) {
+            updateSubmitButton();
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("railway_lines")
+            .select("id, line_name")
+            .eq("company_id", Number(companyId))
+            .order("id");
+
+        if (error) {
+            console.error(error);
+            message.textContent =
+                "路線の取得に失敗しました。";
+            return;
+        }
+
+        (data || []).forEach(line => {
+
+            lineSelect.add(
+                new Option(line.line_name, line.id)
+            );
+        });
+
+        lineSelect.disabled = false;
+
+        updateSubmitButton();
+    }
+        
+    // =====================================
+    // 列車番号一覧取得
+    // =====================================
+
+    async function loadTrains() {
+
+        const companyId = Number(companySelect.value);
+        const lineId = Number(lineSelect.value);
+
+        trainSelect.replaceChildren();
+        trainSelect.add(
+            new Option("列車番号を選択", "")
+        );
+
+        trainSelect.disabled = true;
+
+        formationSelect.replaceChildren();
+        formationSelect.add(
+            new Option("列車番号を選択してください", "")
+        );
+
+        formationSelect.disabled = true;
+
+        trainData = [];
+        formationData = [];
+
+        if (!companyId || !lineId) {
+            updateSubmitButton();
+            return;
+        }
+
+        // 路線に対応する列車IDを取得
+        const { data: links, error: linkError } =
+            await supabaseClient
+                .from("operation_train_lines")
+                .select("operation_train_id")
+                .eq("line_id", lineId);
+
+        if (linkError) {
+            console.error(linkError);
+            message.textContent =
+                "列車と路線の対応情報を取得できません。";
+            return;
+        }
+
+        const trainIds = [
+            ...new Set(
+                (links || []).map(item => item.operation_train_id)
+            )
+        ];
+
+        if (trainIds.length === 0) {
+            message.textContent =
+                "この路線には列車が登録されていません。";
+            updateSubmitButton();
+            return;
+        }
+
+        // 列車情報を取得
+        const { data, error } = await supabaseClient
+            .from("operation_trains")
+            .select(`
+                id,
+                train_number,
+                sequence_number,
+                operation_master (
+                    operation_number,
+                    company_id,
+                    railway_companies (
+                        company_name
+                    )
+                )
+            `)
+            .in("id", trainIds)
+            .order("id");
+
+        if (error) {
+            console.error(error);
+            message.textContent =
+                "列車番号の取得に失敗しました。";
+            return;
+        }
+
+        trainData = (data || []).filter(train =>
+            train.operation_master?.company_id === companyId
+        );
+
+        trainData.forEach(train => {
+
+            const operationNumber =
+                train.operation_master?.operation_number || "";
+
+            const label =
+                `${train.train_number}（${operationNumber}運用）`;
+
+            trainSelect.add(
+                new Option(label, train.id)
+            );
+        });
+
+        trainSelect.disabled = trainData.length === 0;
+
+        message.textContent =
+            trainData.length === 0
+                ? "対象の列車がありません。"
+                : "";
+
+        updateSubmitButton();
+    }
+
+    // =====================================
+    // 編成一覧取得
+    // =====================================
+
+    async function loadFormations() {
+
+        const selectedTrain = trainData.find(
+            train => String(train.id) === trainSelect.value
+        );
+
+        formationSelect.replaceChildren();
+        formationSelect.add(
+            new Option("編成番号を選択", "")
+        );
+
+        formationSelect.disabled = true;
+        formationData = [];
+
+        if (!selectedTrain) {
+            updateSubmitButton();
+            return;
+        }
+
+        const companyId =
+            selectedTrain.operation_master?.company_id;
+
+        const { data: trainLines, error: lineError } =
+            await supabaseClient
+                .from("operation_train_lines")
+                .select("line_id")
+                .eq("operation_train_id", selectedTrain.id);
+
+        if (lineError) {
+            console.error(lineError);
+            message.textContent =
+                "走行路線の取得に失敗しました。";
+            return;
+        }
+
+        const lineIds = [
+            ...new Set(
+                (trainLines || []).map(item => item.line_id)
+            )
+        ];
+
+        if (lineIds.length === 0) {
+            message.textContent =
+                "この列車には走行路線が登録されていません。";
+            return;
+        }
+
+        // 全走行路線に対応する編成を探す
+        const { data: links, error: linkError } =
+            await supabaseClient
+                .from("formation_lines")
+                .select("formation_id, line_id")
+                .in("line_id", lineIds);
+
+        if (linkError) {
+            console.error(linkError);
+            message.textContent =
+                "編成と路線の対応情報を取得できません。";
+            return;
+        }
+
+        const counts = new Map();
+
+        (links || []).forEach(link => {
+
+            if (!counts.has(link.formation_id)) {
+                counts.set(link.formation_id, new Set());
+            }
+
+            counts.get(link.formation_id).add(link.line_id);
+        });
+
+        const formationIds = [...counts.entries()]
+            .filter(([, lines]) =>
+                lines.size === lineIds.length
+            )
+            .map(([formationId]) => formationId);
+
+        if (formationIds.length === 0) {
+            message.textContent =
+                "すべての走行路線に対応する編成がありません。";
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("train_formations")
+            .select(`
+                id,
+                formation_number,
+                company_id,
+                train_types (
+                    type_name
+                )
+            `)
+            .in("id", formationIds)
+            .eq("company_id", companyId)
+            .order("formation_number");
+
+        if (error) {
+            console.error(error);
+            message.textContent =
+                "編成一覧の取得に失敗しました。";
+            return;
+        }
+
+        formationData = data || [];
+
+        formationData.forEach(formation => {
+
+            const typeName =
+                formation.train_types?.type_name || "";
+
+            formationSelect.add(
+                new Option(
+                    `${formation.formation_number}（${typeName}）`,
+                    formation.id
+                )
+            );
+        });
+
+        formationSelect.disabled =
+            formationData.length === 0;
+
+        message.textContent =
+            formationData.length === 0
+                ? "選択できる編成がありません。"
+                : "";
+
+        updateSubmitButton();
+    }
+
+    // =====================================
+    // 列車選択イベント
+    // =====================================
+
+    companySelect.addEventListener(
+        "change",
+        loadLines
+    );
+
+    lineSelect.addEventListener(
+        "change",
+        loadTrains
+    );
+
+    trainSelect.addEventListener(
+        "change",
+        loadFormations
+    );
+
+    formationSelect.addEventListener(
+        "change",
+        updateSubmitButton
+    );
+
+    dateInput.addEventListener(
+        "change",
+        updateSubmitButton
+    );
+
+    // =====================================
+    // 投稿処理
+    // =====================================
+
+    document.getElementById("postForm")
+    .addEventListener("submit", async (event) => {
+
+        event.preventDefault();
+
+        if (loading) return;
+
+        const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+
+        if (authError || !authData.user) {
+            currentUser = null;
+            message.textContent =
+                "ログインが必要です。";
+            updateSubmitButton();
+            return;
+        }
+
+        const selectedTrain = trainData.find(
+            train => String(train.id) === trainSelect.value
+        );
+
+        const selectedFormation = formationData.find(
+            formation =>
+                String(formation.id) === formationSelect.value
+        );
+
+        if (!selectedTrain || !selectedFormation) {
+            message.textContent =
+                "列車番号と編成番号を選択してください。";
+            return;
+        }
+
+        if (
+            selectedTrain.operation_master?.company_id !==
+            selectedFormation.company_id
+        ) {
+            message.textContent =
+                "列車と編成の鉄道会社が一致しません。";
+            return;
+        }
+
+        const operationDate = dateInput.value;
+
+        if (!operationDate) {
+            message.textContent = "運行日を選択してください。";
+            return;
+        }
+
+        const isVehicleChange =
+            document.getElementById("vehicleChange").checked;    
+
+        const remarks =
+            document.getElementById("remarks").value.trim();
+
+        loading = true;
+        updateSubmitButton();
+
+        message.textContent = "投稿しています...";
+
+        try {
+
+            const { error } =
+                await supabaseClient
+                    .from("operation_reports")
+                    .insert(
+                        {                        
+                            user_id: authData.user.id, 
+                            operation_date: operationDate,
+                            operation_train_id: selectedTrain.id,
+                            formation_id: selectedFormation.id,
+                            formation_number: selectedFormation.formation_number,
+                            is_vehicle_change: isVehicleChange,
+                            remarks: remarks || null                                
+                        }
+                    );
+
+            if (error) throw error;
+
+            message.textContent =
+                "編成情報を投稿しました。";
+
+            document.getElementById("remarks").value = "";
+
+            formationSelect.value = "";
+
+        } catch (error) {
+
+            console.error("投稿エラー:", error);
+
+            message.textContent =
+                "投稿に失敗しました：" + error.message;
+
+        } finally {
+
+            loading = false;
+            updateSubmitButton();
+
+        }
     });
 
-    formationSelect.disabled =
-        formationData.length === 0;
+    // =====================================
+    // 初期化
+    // =====================================
 
-    message.textContent =
-        formationData.length === 0
-            ? "選択できる編成がありません。"
-            : "";
+    async function initialize() {
 
-    updateSubmitButton();
-}
+        await checkLogin();
 
-// =====================================
-// 列車選択イベント
-// =====================================
-
-companySelect.addEventListener(
-    "change",
-    loadLines
-);
-
-lineSelect.addEventListener(
-    "change",
-    loadTrains
-);
-
-trainSelect.addEventListener(
-    "change",
-    loadFormations
-);
-
-formationSelect.addEventListener(
-    "change",
-    updateSubmitButton
-);
-
-dateInput.addEventListener(
-    "change",
-    updateSubmitButton
-);
-
-// =====================================
-// 投稿処理
-// =====================================
-
-document.getElementById("postForm")
-.addEventListener("submit", async (event) => {
-
-    event.preventDefault();
-
-    if (loading) return;
-
-    const { data: authData, error: authError } =
-        await supabaseClient.auth.getUser();
-
-    if (authError || !authData.user) {
-        currentUser = null;
-        message.textContent =
-            "ログインが必要です。";
-        updateSubmitButton();
-        return;
-    }
-
-    const selectedTrain = trainData.find(
-        train => String(train.id) === trainSelect.value
-    );
-
-    const selectedFormation = formationData.find(
-        formation =>
-            String(formation.id) === formationSelect.value
-    );
-
-    if (!selectedTrain || !selectedFormation) {
-        message.textContent =
-            "列車番号と編成番号を選択してください。";
-        return;
-    }
-
-    if (
-        selectedTrain.operation_master?.company_id !==
-        selectedFormation.company_id
-    ) {
-        message.textContent =
-            "列車と編成の鉄道会社が一致しません。";
-        return;
-    }
-
-    const operationDate = dateInput.value;
-
-    if (!operationDate) {
-        message.textContent = "運行日を選択してください。";
-        return;
-    }
-
-    const isVehicleChange =
-        document.getElementById("vehicleChange").checked;    
-
-    const remarks =
-        document.getElementById("remarks").value.trim();
-
-    loading = true;
-    updateSubmitButton();
-
-    message.textContent = "投稿しています...";
-
-    try {
-
-        const { error } =
-            await supabaseClient
-                .from("operation_reports")
-                .insert(
-                    {                        
-                        user_id: authData.user.id, 
-                        operation_date: operationDate,
-                        operation_train_id: selectedTrain.id,
-                        formation_id: selectedFormation.id,
-                        formation_number: selectedFormation.formation_number,
-                        is_vehicle_change: isVehicleChange,
-                        remarks: remarks || null                                
-                    }
-                );
-
-        if (error) throw error;
-
-        message.textContent =
-            "編成情報を投稿しました。";
-
-        document.getElementById("remarks").value = "";
-
-        formationSelect.value = "";
-
-    } catch (error) {
-
-        console.error("投稿エラー:", error);
-
-        message.textContent =
-            "投稿に失敗しました：" + error.message;
-
-    } finally {
-
-        loading = false;
-        updateSubmitButton();
+        await loadCompanies();
 
     }
-});
 
-// =====================================
-// 初期化
-// =====================================
+    initialize();
 
-async function initialize() {
-
-    await checkLogin();
-
-    await loadCompanies();
-
-}
-
-initialize();
-
-</script>
+    </script>
 
 </body>
+
 </html>

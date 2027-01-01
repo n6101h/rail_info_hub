@@ -1,175 +1,183 @@
 <!DOCTYPE html>
 <html lang="ja">
 
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <title>ログイン | Rail Info Hub</title>
+    <title>ログイン | Rail Info Hub</title>
 
-        <link rel="stylesheet" href="css/navigation.css">
+    <link rel="stylesheet" href="css/navigation.css">
 
-        <style>
-            body {
-                font-family: sans-serif;
-                background: #f5f6fa;
-                margin: 0;
-            }
-            
-            main {
-                max-width: 400px;
-                margin: 50px auto;
-                padding: 25px;
-                background: white;
-                border-radius: 8px;
-            }
-            
-            h1 {
-                color: #174a78;
-            }
-            
-            input, button {
-                box-sizing: border-box;
-                width: 100%;
-                padding: 12px;
-                margin: 8px 0;
-            }
-            
-            button {
-                background: #174a78;
-                color: white;
-                border: none;
-                border-radius: 5px;
-                cursor: pointer;
-            }
-            
-            #message {
-                white-space: pre-wrap;
-            }
-            
-        </style>        
-    </head>           
+    <style>
     
-    <body>    
 
-        <nav id="globalNav" aria-label="メインメニュー"></nav>
 
-        <main>
-            <h1>Rail Info Hub</h1>
-            <h2>ログイン・会員登録</h2>
-            
-            <form id="authForm">                
-                <input 
-                    type="email"
-                    id="email" 
-                    placeholder="メールアドレス" 
-                    autocomplete="email"
-                    required
-                >
 
-                <input
-                    type="password"
-                    id="password"
-                    placeholder="パスワード"
-                    autocomplete="current-password"
-                    required
-                >
-                           
-                <button type="submit">ログイン</button>
-            </form>
-            
-            <button type="button" id="registerButton">
-                新規会員登録
-            </button>
-            
-            <button type="button" id="logoutButton">
-                ログアウト
-            </button>
-            
-            <p id="message" role="status"></p>
-            <p>
-                <a href="index.html">ホームに戻る</a>
-            </p>
-        </main>
-             
-        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-        <script src="js/supabase.js"></script>
-        <script src="js/navigation.js"></script>
+    
+        body {    
+            margin: 0;
+            font-family: sans-serif;
+            background: #f5f6fa;
+        }
+        
+        main {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        h1 {
+            color: #174a78;
+        }
+        
+        input, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+        }
+        
+        button {
+            background: #174a78;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        #message {
+            white-space: pre-wrap;
+        }
+        
+    </style>      
 
-        <script>
-            const message = document.getElementById("message");
+</head>           
+
+<body>    
+
+    <nav id="globalNav" aria-label="メインメニュー"></nav>
+
+    <main>
+        <h1>Rail Info Hub</h1>
+        <h2>ログイン・会員登録</h2>
+        
+        <form id="authForm">                
+            <input 
+                type="email"
+                id="email" 
+                placeholder="メールアドレス" 
+                autocomplete="email"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="パスワード"
+                autocomplete="current-password"
+                required
+            >
+                        
+            <button type="submit">ログイン</button>
+        </form>
+        
+        <button type="button" id="registerButton">
+            新規会員登録
+        </button>
+        
+        <button type="button" id="logoutButton">
+            ログアウト
+        </button>
+        
+        <p id="message" role="status"></p>
+        <p>
+            <a href="index.html">ホームに戻る</a>
+        </p>
+    
+    </main>
             
-            function getCredentials() {
-                return {
-                    email: document.getElementById("email").value.trim(),
-                    password: document.getElementById("password").value
-                };
-            }
-            
-            // ログイン
-            document.getElementById("authForm")
-                .addEventListener("submit", async (event) => {
-                    event.preventDefault();
-                  
-                    const { email, password } = getCredentials();
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/navigation.js"></script>
+
+    <script>
+        const message = document.getElementById("message");
+        
+        function getCredentials() {
+            return {
+                email: document.getElementById("email").value.trim(),
+                password: document.getElementById("password").value
+            };
+        }
+        
+        // ログイン
+        document.getElementById("authForm")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
                 
-                    const { error } =
-                        await supabaseClient.auth.signInWithPassword({    
-                            email,                            
-                            password
-                        });
-                
-                    if (error) {
-                        message.textContent = error.message;
-                        return;                    
-                    }
-                    location.href = "post.html";
-                });
+                const { email, password } = getCredentials();
             
-            // 新規登録            
-            document.getElementById("registerButton")
-                .addEventListener("click", async () => {
+                const { error } =
+                    await supabaseClient.auth.signInWithPassword({    
+                        email,                            
+                        password
+                    });
             
-                    const { email, password } = getCredentials();
-                
-                    if (!email || !password) {
-                        message.textContent =
-                            "メールアドレスとパスワードを入力してください。";
-                        return;
-                    }
-                    
-                    
-                    const { error } =
-                        await supabaseClient.auth.signUp({                        
-                            email,                            
-                            password,                            
-                            options: {
-                                emailRedirectTo:
-                                    new URL("login.html", location.href).href    
-                            }
-                        });
-                 
-                    if (error) {
-                        message.textContent = error.message;
-                        return;
-                    }
-             
+                if (error) {
+                    message.textContent = error.message;
+                    return;                    
+                }
+                location.href = "post.html";
+            });
+        
+        // 新規登録            
+        document.getElementById("registerButton")
+            .addEventListener("click", async () => {
+        
+                const { email, password } = getCredentials();
+            
+                if (!email || !password) {
                     message.textContent =
-                        "登録を受け付けました。確認メールが届いた場合は認証してください。";
-                });
+                        "メールアドレスとパスワードを入力してください。";
+                    return;
+                }
+                
+                
+                const { error } =
+                    await supabaseClient.auth.signUp({                        
+                        email,                            
+                        password,                            
+                        options: {
+                            emailRedirectTo:
+                                new URL("login.html", location.href).href    
+                        }
+                    });
+                
+                if (error) {
+                    message.textContent = error.message;
+                    return;
+                }
             
-            // ログアウト            
-            document.getElementById("logoutButton")
-                .addEventListener("click", async () => {
-                    
-                    const { error } = await supabaseClient.auth.signOut();
-                    
-                    message.textContent = error
-                        ? error.message
-                        : "ログアウトしました。";
-                });
- 
-        </script>
- 
-    </body>
+                message.textContent =
+                    "登録を受け付けました。確認メールが届いた場合は認証してください。";
+            });
+        
+        // ログアウト            
+        document.getElementById("logoutButton")
+            .addEventListener("click", async () => {
+                
+                const { error } = await supabaseClient.auth.signOut();
+                
+                message.textContent = error
+                    ? error.message
+                    : "ログアウトしました。";
+            });
+
+    </script>
+
+</body>
+
 </html>
