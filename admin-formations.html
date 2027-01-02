@@ -110,8 +110,21 @@ th {
 .checkbox-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
+    gap: 15px;
     margin-top: 10px;
+}
+
+.checkbox-grid > div {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 12px;
+    background: #f9fbfd;
+}
+
+.checkbox-grid strong {
+    display: block;
+    margin-bottom: 10px;
+    color: #174a78;
 }
 
 .checkbox-item {
@@ -276,11 +289,11 @@ th {
         <label for="company">鉄道会社</label>
         <select id="company" required></select>
 
-        <label for="formationNumber">編成番号</label>
-        <input type="text" id="formationNumber" required>
-
         <label for="trainType">車両形式</label>
         <select id="trainType" required></select>
+
+        <label for="formationNumber">編成番号</label>
+        <input type="text" id="formationNumber" required>
 
         <label>対応路線</label>
         <div id="lineCheckboxes" class="checkbox-grid"></div>
@@ -851,13 +864,31 @@ function renderLines() {
 
     lineCheckboxes.replaceChildren();
 
-    const companyId = Number(companySelect.value);
+    const selectedCompanyId =
+        Number(companySelect.value);
 
-    lines
-        .filter(line =>
-            line.company_id === companyId
-        )
-        .forEach(line => {
+    if (!selectedCompanyId) {
+        return;
+    }
+
+    companies.forEach(company => {
+
+        const companyLines = lines.filter(
+            line => line.company_id === company.id
+        );
+
+        if (companyLines.length === 0) {
+            return;
+        }
+
+        const group = document.createElement("div");
+
+        const title = document.createElement("strong");
+        title.textContent = company.company_name;
+
+        group.appendChild(title);
+
+        companyLines.forEach(line => {
 
             const label = document.createElement("label");
             label.className = "checkbox-item";
@@ -867,13 +898,15 @@ function renderLines() {
             checkbox.value = line.id;
 
             label.appendChild(checkbox);
-
             label.appendChild(
                 document.createTextNode(line.line_name)
             );
 
-            lineCheckboxes.appendChild(label);
+            group.appendChild(label);
         });
+
+        lineCheckboxes.appendChild(group);
+    });
 }
 
 // =====================================
