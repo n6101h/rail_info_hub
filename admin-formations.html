@@ -170,7 +170,15 @@ th {
 <section>
 
     <h2>車両形式管理</h2>
-
+    
+    <label for="typeCompanyFilter">
+        鉄道会社で絞り込み
+    </label>
+    
+    <select id="typeCompanyFilter">
+        <option value="">すべての鉄道会社</option>
+    </select>
+        
     <div class="table-scroll">
         <table>
             <thead>
@@ -229,7 +237,15 @@ th {
     <select id="companyFilter">
         <option value="">すべての鉄道会社</option>
     </select>
-
+    
+    <label for="typeFilter">
+        車両形式で絞り込み
+    </label>
+    
+    <select id="typeFilter">
+        <option value="">すべての車両形式</option>
+    </select>
+    
     <div class="table-scroll">
         <table>
             <thead>
@@ -303,6 +319,9 @@ const adminStatus = document.getElementById("adminStatus");
 const adminContent = document.getElementById("adminContent");
 const message = document.getElementById("message");
 
+const typeCompanyFilter = document.getElementById("typeCompanyFilter");    
+const typeFilter = document.getElementById("typeFilter");
+    
 const typeTable = document.getElementById("typeTable");
 const typeForm = document.getElementById("typeForm");
 const typeName = document.getElementById("typeName");
@@ -311,7 +330,7 @@ const typeCompany = document.getElementById("typeCompany");
 
 const companyFilter = document.getElementById("companyFilter");
 const companySelect = document.getElementById("company");
-
+    
 const formationTable = document.getElementById("formationTable");
 const formationForm = document.getElementById("formationForm");
 const formationNumber = document.getElementById("formationNumber");
@@ -423,61 +442,71 @@ async function loadAll() {
         formations,
         formationLines
     ] = results.map(result => result.data || []);
-
+        
     renderCompanyOptions();
     renderTrainTypes();
+    renderTypeFilter();
     renderTypeTable();
     renderFormations();
     renderLines();
+        
 }
 
 // =====================================
-// 車両形式一覧
+// 車両形式一覧（会社絞り込み対応）
 // =====================================
 
 function renderTypeTable() {
 
     typeTable.replaceChildren();
 
-    trainTypes.forEach(type => {
+    const selectedCompanyId =
+        typeCompanyFilter.value;
 
-        const company = companies.find(
-            c => c.id === type.company_id
-        );
+    trainTypes
+        .filter(type =>
+            !selectedCompanyId ||
+            String(type.company_id) === selectedCompanyId
+        )
+        .forEach(type => {
 
-        const row = document.createElement("tr");
+            const company = companies.find(
+                c => c.id === type.company_id
+            );
 
-        const companyCell = document.createElement("td");
-        companyCell.textContent =
-            company?.company_name || "未設定";
+            const row = document.createElement("tr");
 
-        const nameCell = document.createElement("td");
-        nameCell.textContent = type.type_name;
+            const companyCell = document.createElement("td");
+            companyCell.textContent =
+                company?.company_name || "未設定";
 
-        const codeCell = document.createElement("td");
-        codeCell.textContent = type.type_code;
-        
-        const actionCell = document.createElement("td");
+            const codeCell = document.createElement("td");
+            codeCell.textContent = type.type_code;
 
-        const button = document.createElement("button");
-        button.type = "button";
-        button.textContent = "編集";
+            const nameCell = document.createElement("td");
+            nameCell.textContent = type.type_name;
 
-        button.addEventListener("click", () => {
-            startEditType(type);
+            const actionCell = document.createElement("td");
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "編集";
+
+            button.addEventListener("click", () => {
+                startEditType(type);
+            });
+
+            actionCell.appendChild(button);
+
+            row.append(
+                companyCell,
+                codeCell,
+                nameCell,
+                actionCell
+            );
+
+            typeTable.appendChild(row);
         });
-
-        actionCell.appendChild(button);
-
-        row.append(
-            companyCell,
-            codeCell,
-            nameCell,
-            actionCell
-        );
-
-        typeTable.appendChild(row);
-    });
 }
     
 // =====================================
@@ -591,60 +620,7 @@ function resetTypeForm() {
 document.getElementById("typeCancelButton")
 .addEventListener("click", resetTypeForm);
 
-// =====================================
-// 会社選択肢
-// =====================================
-
-function renderCompanyOptions() {
-
-    const filterValue = companyFilter.value;
-    const selectedValue = companySelect.value;
-
-    companyFilter.replaceChildren();
-    companyFilter.add(
-        new Option("すべての鉄道会社", "")
-    );
-
-    companySelect.replaceChildren();
-    companySelect.add(
-        new Option("鉄道会社を選択", "")
-    );
-
-    companies.forEach(company => {
-
-        companyFilter.add(
-            new Option(company.company_name, company.id)
-        );
-
-        companySelect.add(
-            new Option(company.company_name, company.id)
-        );
-    });
-
-    companyFilter.value = filterValue;
-    companySelect.value = selectedValue;
-    
-    const selectedTypeCompany =
-        typeCompany.value;
-    
-    typeCompany.replaceChildren();
-    
-    typeCompany.add(
-        new Option("鉄道会社を選択", "")
-    );
-    
-    companies.forEach(company => {
-    
-        typeCompany.add(
-            new Option(
-                company.company_name,
-                company.id
-            )
-        );
-    });
-    
-    typeCompany.value = selectedTypeCompany;    
-}
+ｖ
 
 // =====================================
 // 車両形式選択肢
@@ -682,6 +658,45 @@ function renderTrainTypes() {
 }
 
 // =====================================
+// 編成一覧の車両形式絞り込み
+// =====================================
+
+function renderTypeFilter() {
+
+    const selectedValue = typeFilter.value;
+
+    const selectedCompanyId =
+        companyFilter.value;
+
+    typeFilter.replaceChildren();
+
+    typeFilter.add(
+        new Option("すべての車両形式", "")
+    );
+
+    trainTypes
+        .filter(type =>
+            !selectedCompanyId ||
+            String(type.company_id) === selectedCompanyId
+        )
+        .forEach(type => {
+
+            typeFilter.add(
+                new Option(
+                    type.type_name,
+                    type.id
+                )
+            );
+        });
+
+    typeFilter.value = selectedValue;
+
+    if (typeFilter.selectedIndex < 0) {
+        typeFilter.value = "";
+    }
+}
+
+// =====================================
 // 編成一覧
 // =====================================
 
@@ -690,12 +705,28 @@ function renderFormations() {
     formationTable.replaceChildren();
 
     const companyId = companyFilter.value;
+    const selectedTypeId = typeFilter.value;
 
     formations
-        .filter(f =>
-            !companyId ||
-            String(f.company_id) === companyId
-        )
+        .filter(f => {
+    
+            if (
+                companyId &&
+                String(f.company_id) !== companyId
+            ) {
+                return false;
+            }
+    
+            if (
+                selectedTypeId &&
+                String(f.type_id) !== selectedTypeId
+            ) {
+                return false;
+            }
+    
+            return true;
+        })
+        
         .forEach(formation => {
 
             const company = companies.find(
@@ -963,11 +994,23 @@ companySelect.addEventListener("change", () => {
 
 });
 
-companyFilter.addEventListener(
+companyFilter.addEventListener("change", () => {
+
+    renderTypeFilter();
+    renderFormations();
+
+});
+
+typeCompanyFilter.addEventListener(
+    "change",
+    renderTypeTable
+);
+
+typeFilter.addEventListener(
     "change",
     renderFormations
 );
-
+    
 // =====================================
 // 初期化
 // =====================================
