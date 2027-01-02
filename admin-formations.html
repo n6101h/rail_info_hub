@@ -620,8 +620,69 @@ function resetTypeForm() {
 document.getElementById("typeCancelButton")
 .addEventListener("click", resetTypeForm);
 
-ｖ
+// =====================================
+// 鉄道会社選択肢
+// =====================================
 
+function renderCompanyOptions() {
+
+    const filterValue = companyFilter.value;
+    const typeFilterValue = typeCompanyFilter.value;
+
+    const selectedValue = companySelect.value;
+    const selectedTypeCompany = typeCompany.value;
+
+    // 編成一覧の会社絞り込み
+    companyFilter.replaceChildren();
+    companyFilter.add(
+        new Option("すべての鉄道会社", "")
+    );
+
+    // 形式一覧の会社絞り込み
+    typeCompanyFilter.replaceChildren();
+    typeCompanyFilter.add(
+        new Option("すべての鉄道会社", "")
+    );
+
+    // 編成編集用の会社
+    companySelect.replaceChildren();
+    companySelect.add(
+        new Option("鉄道会社を選択", "")
+    );
+
+    // 形式編集用の会社
+    typeCompany.replaceChildren();
+    typeCompany.add(
+        new Option("鉄道会社を選択", "")
+    );
+
+    companies.forEach(company => {
+
+        companyFilter.add(
+            new Option(company.company_name, company.id)
+        );
+
+        typeCompanyFilter.add(
+            new Option(company.company_name, company.id)
+        );
+
+        companySelect.add(
+            new Option(company.company_name, company.id)
+        );
+
+        typeCompany.add(
+            new Option(company.company_name, company.id)
+        );
+    });
+
+    // 選択状態を復元
+    companyFilter.value = filterValue;
+    typeCompanyFilter.value = typeFilterValue;
+
+    companySelect.value = selectedValue;
+    typeCompany.value = selectedTypeCompany;
+}
+    
 // =====================================
 // 車両形式選択肢
 // =====================================
