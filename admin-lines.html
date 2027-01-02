@@ -196,7 +196,15 @@ button:disabled {
     <section>
 
         <h2>路線管理</h2>
-
+        
+        <label for="lineCompanyFilter">
+            鉄道会社で絞り込み
+        </label>
+        
+        <select id="lineCompanyFilter">
+            <option value="">すべての鉄道会社</option>
+        </select>
+                
         <div class="table-scroll">
             <table>
                 <thead>
@@ -266,7 +274,14 @@ const companyForm = document.getElementById("companyForm");
 const lineForm = document.getElementById("lineForm");
 
 const lineCompany = document.getElementById("lineCompany");
+const lineCompanyFilter =
+    document.getElementById("lineCompanyFilter");
 
+lineCompanyFilter.addEventListener(
+    "change",
+    renderLines
+);
+    
 let companies = [];
 let lines = [];
 
@@ -323,20 +338,20 @@ async function initialize() {
 // =====================================
 
 async function loadAll() {
-
+    
     const [companyResult, lineResult] =
         await Promise.all([
-
+    
             supabaseClient
                 .from("railway_companies")
                 .select("id, company_code, company_name")
-                .order("id"),
-
+                .order("company_code", { ascending: true }),
+    
             supabaseClient
                 .from("railway_lines")
                 .select("id, company_id, line_code, line_name")
-                .order("id")
-
+                .order("line_code", { ascending: true })
+    
         ]);
 
     if (companyResult.error) throw companyResult.error;
@@ -386,14 +401,29 @@ function renderCompanies() {
 }
 
 // =====================================
-// 路線一覧
+// 路線一覧（会社絞り込み対応）
 // =====================================
 
 function renderLines() {
 
     lineTable.replaceChildren();
 
-    lines.forEach(line => {
+    const selectedCompanyId =
+        lineCompanyFilter.value;
+
+    const filteredLines = lines.filter(line => {
+
+        if (
+            selectedCompanyId &&
+            String(line.company_id) !== selectedCompanyId
+        ) {
+            return false;
+        }
+
+        return true;
+    });
+
+    filteredLines.forEach(line => {
 
         const company = companies.find(
             item => item.id === line.company_id
@@ -430,28 +460,71 @@ function renderLines() {
 
         lineTable.appendChild(row);
     });
+
+    if (filteredLines.length === 0) {
+
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.textContent =
+            "該当する路線がありません。";
+
+        row.appendChild(cell);
+        lineTable.appendChild(row);
+    }
 }
 
 // =====================================
-// 路線用会社選択肢
+// 鉄道会社選択肢
 // =====================================
 
 function renderCompanyOptions() {
 
     const selectedValue = lineCompany.value;
+    const selectedFilterValue =
+        lineCompanyFilter.value;
+
+    // =====================================
+    // 路線追加・編集用
+    // =====================================
 
     lineCompany.replaceChildren();
+
     lineCompany.add(
         new Option("鉄道会社を選択", "")
     );
 
+    // =====================================
+    // 路線一覧絞り込み用
+    // =====================================
+
+    lineCompanyFilter.replaceChildren();
+
+    lineCompanyFilter.add(
+        new Option("すべての鉄道会社", "")
+    );
+
     companies.forEach(company => {
+
         lineCompany.add(
-            new Option(company.company_name, company.id)
+            new Option(
+                company.company_name,
+                company.id
+            )
+        );
+
+        lineCompanyFilter.add(
+            new Option(
+                company.company_name,
+                company.id
+            )
         );
     });
 
+    // 選択状態を復元
     lineCompany.value = selectedValue;
+    lineCompanyFilter.value = selectedFilterValue;
 }
 
 // =====================================
