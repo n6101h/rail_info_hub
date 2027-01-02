@@ -262,6 +262,8 @@ async function initialize() {
 
         await loadAll();
 
+        renderTrainTypes();
+        
     } catch (error) {
         console.error(error);
         adminStatus.textContent =
@@ -569,9 +571,7 @@ companyFilter.addEventListener("change", renderFormations);
 // 初期化
 // =====================================
 
-initialize().then(() => {
-    renderTrainTypes();
-});
+initialize();
 
 </script>
 </body>
