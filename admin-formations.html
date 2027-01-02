@@ -175,6 +175,7 @@ th {
         <table>
             <thead>
                 <tr>
+                    <th>鉄道会社</th>
                     <th>車両形式</th>
                     <th>操作</th>
                 </tr>
@@ -186,7 +187,12 @@ th {
     <h3 id="typeFormTitle">車両形式の追加</h3>
 
     <form id="typeForm">
-
+    
+        <label for="typeCompany">鉄道会社</label>
+        <select id="typeCompany" required>
+            <option value="">鉄道会社を選択</option>
+        </select>
+        
         <label for="typeName">車両形式名</label>
         <input type="text" id="typeName" required>
 
@@ -296,6 +302,7 @@ const message = document.getElementById("message");
 const typeTable = document.getElementById("typeTable");
 const typeForm = document.getElementById("typeForm");
 const typeName = document.getElementById("typeName");
+const typeCompany = document.getElementById("typeCompany");
 
 const companyFilter = document.getElementById("companyFilter");
 const companySelect = document.getElementById("company");
@@ -386,7 +393,7 @@ async function loadAll() {
 
         supabaseClient
             .from("train_types")
-            .select("id, type_name")
+            .select("id, company_id, type_name")
             .order("type_name"),
 
         supabaseClient
@@ -429,7 +436,15 @@ function renderTypeTable() {
 
     trainTypes.forEach(type => {
 
+        const company = companies.find(
+            c => c.id === type.company_id
+        );
+
         const row = document.createElement("tr");
+
+        const companyCell = document.createElement("td");
+        companyCell.textContent =
+            company?.company_name || "未設定";
 
         const nameCell = document.createElement("td");
         nameCell.textContent = type.type_name;
@@ -445,12 +460,17 @@ function renderTypeTable() {
         });
 
         actionCell.appendChild(button);
-        row.append(nameCell, actionCell);
+
+        row.append(
+            companyCell,
+            nameCell,
+            actionCell
+        );
 
         typeTable.appendChild(row);
     });
 }
-
+    
 // =====================================
 // 車両形式編集
 // =====================================
@@ -459,7 +479,11 @@ function startEditType(type) {
 
     editingTypeId = type.id;
 
-    typeName.value = type.type_name;
+    typeCompany.value =
+        String(type.company_id ?? "");
+
+    typeName.value =
+        type.type_name;
 
     document.getElementById("typeFormTitle").textContent =
         "車両形式の編集";
@@ -483,29 +507,34 @@ typeForm.addEventListener("submit", async event => {
     typeSaveButton.disabled = true;
 
     const name = typeName.value.trim();
-
+    const companyId = Number(typeCompany.value);
+    
     try {
-
-        if (!name) {
-            throw new Error("車両形式名を入力してください。");
+        
+        if (!name || !companyId) {
+            throw new Error(
+                "鉄道会社と車両形式名を入力してください。"
+            );
         }
 
         let result;
 
         if (editingTypeId) {
-
+            
             result = await supabaseClient
                 .from("train_types")
                 .update({
+                    company_id: companyId,
                     type_name: name
                 })
                 .eq("id", editingTypeId);
 
         } else {
-
+            
             result = await supabaseClient
                 .from("train_types")
                 .insert({
+                    company_id: companyId,
                     type_name: name
                 });
         }
@@ -583,6 +612,27 @@ function renderCompanyOptions() {
 
     companyFilter.value = filterValue;
     companySelect.value = selectedValue;
+    
+    const selectedTypeCompany =
+        typeCompany.value;
+    
+    typeCompany.replaceChildren();
+    
+    typeCompany.add(
+        new Option("鉄道会社を選択", "")
+    );
+    
+    companies.forEach(company => {
+    
+        typeCompany.add(
+            new Option(
+                company.company_name,
+                company.id
+            )
+        );
+    });
+    
+    typeCompany.value = selectedTypeCompany;    
 }
 
 // =====================================
@@ -591,7 +641,11 @@ function renderCompanyOptions() {
 
 function renderTrainTypes() {
 
-    const selectedValue = trainTypeSelect.value;
+    const selectedValue =
+        trainTypeSelect.value;
+
+    const companyId =
+        Number(companySelect.value);
 
     trainTypeSelect.replaceChildren();
 
@@ -599,11 +653,19 @@ function renderTrainTypes() {
         new Option("車両形式を選択", "")
     );
 
-    trainTypes.forEach(type => {
-        trainTypeSelect.add(
-            new Option(type.type_name, type.id)
-        );
-    });
+    trainTypes
+        .filter(type =>
+            type.company_id === companyId
+        )
+        .forEach(type => {
+
+            trainTypeSelect.add(
+                new Option(
+                    type.type_name,
+                    type.id
+                )
+            );
+        });
 
     trainTypeSelect.value = selectedValue;
 }
@@ -718,17 +780,18 @@ function renderLines() {
 function startEdit(formation) {
 
     editingId = formation.id;
-
+    
     companySelect.value =
         String(formation.company_id);
-
+    
     formationNumber.value =
         formation.formation_number;
-
+    
+    renderLines();
+    renderTrainTypes();
+    
     trainTypeSelect.value =
         String(formation.type_id);
-
-    renderLines();
 
     const linkedLineIds = formationLines
         .filter(fl =>
@@ -882,10 +945,12 @@ document.getElementById("cancelButton")
 // イベント
 // =====================================
 
-companySelect.addEventListener(
-    "change",
-    renderLines
-);
+companySelect.addEventListener("change", () => {
+
+    renderLines();
+    renderTrainTypes();
+
+});
 
 companyFilter.addEventListener(
     "change",
