@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>鉄道会社・路線管理 | Rail Info Hub</title>
+
+<link rel="stylesheet" href="css/navigation.css">
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: #f5f6fa;
+    color: #222;
+}
+
+header {
+    background: #174a78;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+}
+
+main {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+h2 {
+    border-bottom: 2px solid #174a78;
+    padding-bottom: 10px;
+}
+
+section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+th,
+td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background: #174a78;
+    color: white;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+input,
+select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font: inherit;
+}
+
+button {
+    padding: 10px 15px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background: #174a78;
+    color: white;
+}
+
+button:disabled {
+    background: #999;
+    cursor: not-allowed;
+}
+
+.cancel-button {
+    background: #777;
+}
+
+#adminContent {
+    display: none;
+}
+
+#message {
+    white-space: pre-wrap;
+}
+
+@media (max-width: 700px) {
+    main {
+        padding: 10px;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+    <h1>Rail Info Hub</h1>
+    <p>鉄道会社・路線管理</p>
+</header>
+
+<nav id="globalNav" aria-label="メインメニュー"></nav>
+
+<main>
+
+<section>
+    <h2>管理者認証</h2>
+    <p id="adminStatus">管理者権限を確認しています...</p>
+    <p id="message" role="status" aria-live="polite"></p>
+</section>
+
+<div id="adminContent">
+
+    <!-- ================================= -->
+    <!-- 鉄道会社管理 -->
+    <!-- ================================= -->
+
+    <section>
+
+        <h2>鉄道会社管理</h2>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>会社コード</th>
+                        <th>鉄道会社名</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+
+                <tbody id="companyTable"></tbody>
+            </table>
+        </div>
+
+        <h3 id="companyFormTitle">鉄道会社の追加</h3>
+
+        <form id="companyForm">
+
+            <label for="companyCode">会社コード</label>
+            <input type="text" id="companyCode" required>
+
+            <label for="companyName">鉄道会社名</label>
+            <input type="text" id="companyName" required>
+
+            <button type="submit" id="companySaveButton">
+                保存
+            </button>
+
+            <button type="button"
+                    id="companyCancelButton"
+                    class="cancel-button">
+                キャンセル
+            </button>
+
+        </form>
+
+    </section>
+
+    <!-- ================================= -->
+    <!-- 路線管理 -->
+    <!-- ================================= -->
+
+    <section>
+
+        <h2>路線管理</h2>
+
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>鉄道会社</th>
+                        <th>路線コード</th>
+                        <th>路線名</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+
+                <tbody id="lineTable"></tbody>
+            </table>
+        </div>
+
+        <h3 id="lineFormTitle">路線の追加</h3>
+
+        <form id="lineForm">
+
+            <label for="lineCompany">鉄道会社</label>
+            <select id="lineCompany" required></select>
+
+            <label for="lineCode">路線コード</label>
+            <input type="text" id="lineCode" required>
+
+            <label for="lineName">路線名</label>
+            <input type="text" id="lineName" required>
+
+            <button type="submit" id="lineSaveButton">
+                保存
+            </button>
+
+            <button type="button"
+                    id="lineCancelButton"
+                    class="cancel-button">
+                キャンセル
+            </button>
+
+        </form>
+
+    </section>
+
+    <p><a href="admin.html">管理者メニューへ戻る</a></p>
+
+</div>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/navigation.js"></script>
+
+<script>
+
+// =====================================
+// HTML要素
+// =====================================
+
+const adminStatus = document.getElementById("adminStatus");
+const adminContent = document.getElementById("adminContent");
+const message = document.getElementById("message");
+
+const companyTable = document.getElementById("companyTable");
+const lineTable = document.getElementById("lineTable");
+
+const companyForm = document.getElementById("companyForm");
+const lineForm = document.getElementById("lineForm");
+
+const lineCompany = document.getElementById("lineCompany");
+
+let companies = [];
+let lines = [];
+
+let editingCompanyId = null;
+let editingLineId = null;
+
+let busy = false;
+
+// =====================================
+// 管理者認証
+// =====================================
+
+async function initialize() {
+
+    try {
+
+        const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+
+        if (authError || !authData.user) {
+            adminStatus.textContent = "ログインが必要です。";
+            return;
+        }
+
+        const { data: isAdmin, error: adminError } =
+            await supabaseClient.rpc("is_admin");
+
+        if (adminError) throw adminError;
+
+        if (!isAdmin) {
+            adminStatus.textContent =
+                "管理者権限がありません。";
+            return;
+        }
+
+        adminStatus.textContent =
+            "管理者としてログインしています。";
+
+        adminContent.style.display = "block";
+
+        await loadAll();
+
+    } catch (error) {
+
+        console.error(error);
+
+        adminStatus.textContent =
+            "初期化に失敗しました：" + error.message;
+    }
+}
+
+// =====================================
+// データ取得
+// =====================================
+
+async function loadAll() {
+
+    const [companyResult, lineResult] =
+        await Promise.all([
+
+            supabaseClient
+                .from("railway_companies")
+                .select("id, company_code, company_name")
+                .order("id"),
+
+            supabaseClient
+                .from("railway_lines")
+                .select("id, company_id, line_code, line_name")
+                .order("id")
+
+        ]);
+
+    if (companyResult.error) throw companyResult.error;
+    if (lineResult.error) throw lineResult.error;
+
+    companies = companyResult.data || [];
+    lines = lineResult.data || [];
+
+    renderCompanies();
+    renderLines();
+    renderCompanyOptions();
+}
+
+// =====================================
+// 鉄道会社一覧
+// =====================================
+
+function renderCompanies() {
+
+    companyTable.replaceChildren();
+
+    companies.forEach(company => {
+
+        const row = document.createElement("tr");
+
+        const codeCell = document.createElement("td");
+        codeCell.textContent = company.company_code;
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = company.company_name;
+
+        const actionCell = document.createElement("td");
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "編集";
+
+        button.addEventListener("click", () => {
+            startEditCompany(company);
+        });
+
+        actionCell.appendChild(button);
+        row.append(codeCell, nameCell, actionCell);
+
+        companyTable.appendChild(row);
+    });
+}
+
+// =====================================
+// 路線一覧
+// =====================================
+
+function renderLines() {
+
+    lineTable.replaceChildren();
+
+    lines.forEach(line => {
+
+        const company = companies.find(
+            item => item.id === line.company_id
+        );
+
+        const row = document.createElement("tr");
+
+        const values = [
+            company?.company_name || "不明",
+            line.line_code,
+            line.line_name
+        ];
+
+        values.forEach(value => {
+
+            const td = document.createElement("td");
+            td.textContent = value;
+
+            row.appendChild(td);
+        });
+
+        const actionCell = document.createElement("td");
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "編集";
+
+        button.addEventListener("click", () => {
+            startEditLine(line);
+        });
+
+        actionCell.appendChild(button);
+        row.appendChild(actionCell);
+
+        lineTable.appendChild(row);
+    });
+}
+
+// =====================================
+// 路線用会社選択肢
+// =====================================
+
+function renderCompanyOptions() {
+
+    const selectedValue = lineCompany.value;
+
+    lineCompany.replaceChildren();
+    lineCompany.add(
+        new Option("鉄道会社を選択", "")
+    );
+
+    companies.forEach(company => {
+        lineCompany.add(
+            new Option(company.company_name, company.id)
+        );
+    });
+
+    lineCompany.value = selectedValue;
+}
+
+// =====================================
+// 会社編集
+// =====================================
+
+function startEditCompany(company) {
+
+    editingCompanyId = company.id;
+
+    document.getElementById("companyCode").value =
+        company.company_code;
+
+    document.getElementById("companyName").value =
+        company.company_name;
+
+    document.getElementById("companyFormTitle").textContent =
+        "鉄道会社の編集";
+
+    companyForm.scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// =====================================
+// 路線編集
+// =====================================
+
+function startEditLine(line) {
+
+    editingLineId = line.id;
+
+    lineCompany.value = String(line.company_id);
+
+    document.getElementById("lineCode").value =
+        line.line_code;
+
+    document.getElementById("lineName").value =
+        line.line_name;
+
+    document.getElementById("lineFormTitle").textContent =
+        "路線の編集";
+
+    lineForm.scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+// =====================================
+// 鉄道会社保存
+// =====================================
+
+companyForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (busy) return;
+
+    busy = true;
+
+    const payload = {
+        company_code:
+            document.getElementById("companyCode").value.trim(),
+
+        company_name:
+            document.getElementById("companyName").value.trim()
+    };
+
+    try {
+
+        let result;
+
+        if (editingCompanyId) {
+
+            result = await supabaseClient
+                .from("railway_companies")
+                .update(payload)
+                .eq("id", editingCompanyId);
+
+        } else {
+
+            result = await supabaseClient
+                .from("railway_companies")
+                .insert(payload);
+        }
+
+        if (result.error) throw result.error;
+
+        resetCompanyForm();
+
+        await loadAll();
+
+        message.textContent =
+            "鉄道会社情報を保存しました。";
+
+    } catch (error) {
+
+        console.error(error);
+
+        message.textContent =
+            "保存に失敗しました：" + error.message;
+
+    } finally {
+
+        busy = false;
+    }
+});
+
+// =====================================
+// 路線保存
+// =====================================
+
+lineForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (busy) return;
+
+    busy = true;
+
+    const payload = {
+        company_id: Number(lineCompany.value),
+
+        line_code:
+            document.getElementById("lineCode").value.trim(),
+
+        line_name:
+            document.getElementById("lineName").value.trim()
+    };
+
+    try {
+
+        let result;
+
+        if (editingLineId) {
+
+            result = await supabaseClient
+                .from("railway_lines")
+                .update(payload)
+                .eq("id", editingLineId);
+
+        } else {
+
+            result = await supabaseClient
+                .from("railway_lines")
+                .insert(payload);
+        }
+
+        if (result.error) throw result.error;
+
+        resetLineForm();
+
+        await loadAll();
+
+        message.textContent =
+            "路線情報を保存しました。";
+
+    } catch (error) {
+
+        console.error(error);
+
+        message.textContent =
+            "保存に失敗しました：" + error.message;
+
+    } finally {
+
+        busy = false;
+    }
+});
+
+// =====================================
+// フォーム初期化
+// =====================================
+
+function resetCompanyForm() {
+
+    editingCompanyId = null;
+
+    companyForm.reset();
+
+    document.getElementById("companyFormTitle").textContent =
+        "鉄道会社の追加";
+}
+
+function resetLineForm() {
+
+    editingLineId = null;
+
+    lineForm.reset();
+
+    document.getElementById("lineFormTitle").textContent =
+        "路線の追加";
+}
+
+// =====================================
+// キャンセル
+// =====================================
+
+document.getElementById("companyCancelButton")
+.addEventListener("click", resetCompanyForm);
+
+document.getElementById("lineCancelButton")
+.addEventListener("click", resetLineForm);
+
+// =====================================
+// 初期化
+// =====================================
+
+initialize();
+
+</script>
+
+</body>
+</html>
