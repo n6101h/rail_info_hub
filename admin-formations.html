@@ -176,6 +176,7 @@ th {
             <thead>
                 <tr>
                     <th>鉄道会社</th>
+                    <th>形式コード</th>
                     <th>車両形式</th>
                     <th>操作</th>
                 </tr>
@@ -192,6 +193,9 @@ th {
         <select id="typeCompany" required>
             <option value="">鉄道会社を選択</option>
         </select>
+
+        <label for="typeCode">車両形式コード</label>
+        <input type="text" id="typeCode" required>        
         
         <label for="typeName">車両形式名</label>
         <input type="text" id="typeName" required>
@@ -302,6 +306,7 @@ const message = document.getElementById("message");
 const typeTable = document.getElementById("typeTable");
 const typeForm = document.getElementById("typeForm");
 const typeName = document.getElementById("typeName");
+const typeCode = document.getElementById("typeCode");    
 const typeCompany = document.getElementById("typeCompany");
 
 const companyFilter = document.getElementById("companyFilter");
@@ -393,7 +398,7 @@ async function loadAll() {
 
         supabaseClient
             .from("train_types")
-            .select("id, company_id, type_name")
+            .select("id, company_id, type_code, type_name")
             .order("type_name"),
 
         supabaseClient
@@ -449,6 +454,9 @@ function renderTypeTable() {
         const nameCell = document.createElement("td");
         nameCell.textContent = type.type_name;
 
+        const codeCell = document.createElement("td");
+        codeCell.textContent = type.type_code;
+        
         const actionCell = document.createElement("td");
 
         const button = document.createElement("button");
@@ -463,6 +471,7 @@ function renderTypeTable() {
 
         row.append(
             companyCell,
+            codeCell,
             nameCell,
             actionCell
         );
@@ -479,14 +488,13 @@ function startEditType(type) {
 
     editingTypeId = type.id;
 
-    typeCompany.value =
-        String(type.company_id ?? "");
+    typeCompany.value = String(type.company_id ?? "");
 
-    typeName.value =
-        type.type_name;
+    typeCode.value = type.type_code;
 
-    document.getElementById("typeFormTitle").textContent =
-        "車両形式の編集";
+    typeName.value = type.type_name;
+
+    document.getElementById("typeFormTitle").textContent = "車両形式の編集";
 
     typeForm.scrollIntoView({
         behavior: "smooth"
@@ -506,17 +514,18 @@ typeForm.addEventListener("submit", async event => {
     busy = true;
     typeSaveButton.disabled = true;
 
+    const code = typeCode.value.trim();
     const name = typeName.value.trim();
     const companyId = Number(typeCompany.value);
     
     try {
-        
-        if (!name || !companyId) {
+
+        if (!code || !name || !companyId) {
             throw new Error(
-                "鉄道会社と車両形式名を入力してください。"
+                "鉄道会社・形式コード・車両形式名を入力してください。"
             );
         }
-
+        
         let result;
 
         if (editingTypeId) {
@@ -525,16 +534,18 @@ typeForm.addEventListener("submit", async event => {
                 .from("train_types")
                 .update({
                     company_id: companyId,
+                    type_code: code,
                     type_name: name
                 })
                 .eq("id", editingTypeId);
-
-        } else {
             
+        } else {
+       
             result = await supabaseClient
                 .from("train_types")
                 .insert({
                     company_id: companyId,
+                    type_code: code,
                     type_name: name
                 });
         }
