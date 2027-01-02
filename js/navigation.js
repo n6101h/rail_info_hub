@@ -32,6 +32,13 @@ async function createNavigation() {
         // ログイン済み
         addLink("編成情報投稿", "post.html");       
         addLink("自分の投稿", "my-reports.html");    
+    
+        const { data: isAdmin, error: adminError } =
+            await supabaseClient.rpc("is_admin");
+    
+        if (!adminError && isAdmin) {
+            addLink("管理者画面", "admin.html");
+        }
         
         const logoutButton = document.createElement("button");
         
