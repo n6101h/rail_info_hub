@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>編成管理 | Rail Info Hub</title>
+<link rel="stylesheet" href="css/navigation.css">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: sans-serif;
+    background: #f5f6fa;
+    color: #222;
+}
+
+header {
+    background: #174a78;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+
+main {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+h2 {
+    border-bottom: 2px solid #174a78;
+    padding-bottom: 10px;
+}
+
+label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 5px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font: inherit;
+}
+
+button {
+    padding: 10px 15px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 5px;
+    background: #174a78;
+    color: white;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #999;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 10px;
+    border: 1px solid #ddd;
+    text-align: center;
+}
+
+th {
+    background: #174a78;
+    color: white;
+}
+
+.checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-weight: normal;
+}
+
+.checkbox-item input {
+    width: auto;
+    margin: 0;
+}
+
+#adminContent {
+    display: none;
+}
+
+#message {
+    white-space: pre-wrap;
+}
+
+@media (max-width: 700px) {
+    .checkbox-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Rail Info Hub</h1>
+    <p>編成管理</p>
+</header>
+
+<nav id="globalNav" aria-label="メインメニュー"></nav>
+
+<main>
+
+<section>
+    <h2>管理者認証</h2>
+    <p id="adminStatus">管理者権限を確認しています...</p>
+    <p id="message" role="status" aria-live="polite"></p>
+</section>
+
+<div id="adminContent">
+
+<section>
+    <h2>編成一覧</h2>
+
+    <label for="companyFilter">鉄道会社で絞り込み</label>
+    <select id="companyFilter">
+        <option value="">すべての鉄道会社</option>
+    </select>
+
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>鉄道会社</th>
+                    <th>編成番号</th>
+                    <th>車両形式</th>
+                    <th>対応路線</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="formationTable"></tbody>
+        </table>
+    </div>
+</section>
+
+<section>
+    <h2 id="formTitle">編成の追加</h2>
+
+    <form id="formationForm">
+
+        <label for="company">鉄道会社</label>
+        <select id="company" required></select>
+
+        <label for="formationNumber">編成番号</label>
+        <input type="text" id="formationNumber" required>
+
+        <label for="trainType">車両形式</label>
+        <select id="trainType" required></select>
+
+        <label>対応路線</label>
+        <div id="lineCheckboxes" class="checkbox-grid"></div>
+
+        <button type="submit" id="saveButton">保存</button>
+        <button type="button" id="cancelButton">キャンセル</button>
+
+    </form>
+</section>
+
+<p><a href="admin.html">管理者メニューへ戻る</a></p>
+
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/navigation.js"></script>
+
+<script>
+
+// =====================================
+// HTML要素
+// =====================================
+
+const adminStatus = document.getElementById("adminStatus");
+const adminContent = document.getElementById("adminContent");
+const message = document.getElementById("message");
+
+const companyFilter = document.getElementById("companyFilter");
+const companySelect = document.getElementById("company");
+const formationTable = document.getElementById("formationTable");
+const formationForm = document.getElementById("formationForm");
+const formationNumber = document.getElementById("formationNumber");
+const trainTypeSelect = document.getElementById("trainType");
+const lineCheckboxes = document.getElementById("lineCheckboxes");
+
+const saveButton = document.getElementById("saveButton");
+
+let companies = [];
+let lines = [];
+let trainTypes = [];
+let formations = [];
+let formationLines = [];
+
+let editingId = null;
+let busy = false;
+
+// =====================================
+// 管理者認証
+// =====================================
+
+async function initialize() {
+
+    try {
+        const { data: authData, error: authError } =
+            await supabaseClient.auth.getUser();
+
+        if (authError || !authData.user) {
+            adminStatus.textContent = "ログインが必要です。";
+            return;
+        }
+
+        const { data: isAdmin, error: adminError } =
+            await supabaseClient.rpc("is_admin");
+
+        if (adminError) throw adminError;
+
+        if (!isAdmin) {
+            adminStatus.textContent = "管理者権限がありません。";
+            return;
+        }
+
+        adminStatus.textContent = "管理者としてログインしています。";
+        adminContent.style.display = "block";
+
+        await loadAll();
+
+    } catch (error) {
+        console.error(error);
+        adminStatus.textContent =
+            "初期化に失敗しました：" + error.message;
+    }
+}
+
+// =====================================
+// データ取得
+// =====================================
+
+async function loadAll() {
+
+    const results = await Promise.all([
+        supabaseClient.from("railway_companies")
+            .select("id, company_name").order("company_name"),
+
+        supabaseClient.from("railway_lines")
+            .select("id, company_id, line_name").order("line_name"),
+
+        supabaseClient.from("train_types")
+            .select("id, type_name").order("type_name"),
+
+        supabaseClient.from("train_formations")
+            .select("id, company_id, type_id, formation_number")
+            .order("formation_number"),
+
+        supabaseClient.from("formation_lines")
+            .select("formation_id, line_id")
+    ]);
+
+    results.forEach(result => {
+        if (result.error) throw result.error;
+    });
+
+    [
+        companies,
+        lines,
+        trainTypes,
+        formations,
+        formationLines
+    ] = results.map(result => result.data || []);
+
+    renderCompanyOptions();
+    renderFormations();
+    renderLines();
+}
+
+// =====================================
+// 会社選択肢
+// =====================================
+
+function renderCompanyOptions() {
+
+    const filterValue = companyFilter.value;
+    const selectedValue = companySelect.value;
+
+    companyFilter.replaceChildren();
+    companyFilter.add(new Option("すべての鉄道会社", ""));
+
+    companySelect.replaceChildren();
+    companySelect.add(new Option("鉄道会社を選択", ""));
+
+    companies.forEach(company => {
+        companyFilter.add(new Option(company.company_name, company.id));
+        companySelect.add(new Option(company.company_name, company.id));
+    });
+
+    companyFilter.value = filterValue;
+    companySelect.value = selectedValue;
+}
+
+// =====================================
+// 編成一覧
+// =====================================
+
+function renderFormations() {
+
+    formationTable.replaceChildren();
+
+    const companyId = companyFilter.value;
+
+    formations
+        .filter(f => !companyId || String(f.company_id) === companyId)
+        .forEach(formation => {
+
+            const company = companies.find(c => c.id === formation.company_id);
+            const type = trainTypes.find(t => t.id === formation.type_id);
+
+            const linkedLineIds = formationLines
+                .filter(fl => fl.formation_id === formation.id)
+                .map(fl => fl.line_id);
+
+            const lineNames = lines
+                .filter(line => linkedLineIds.includes(line.id))
+                .map(line => line.line_name)
+                .join("・");
+
+            const row = document.createElement("tr");
+
+            [
+                company?.company_name || "不明",
+                formation.formation_number,
+                type?.type_name || "不明",
+                lineNames || "未設定"
+            ].forEach(value => {
+                const td = document.createElement("td");
+                td.textContent = value;
+                row.appendChild(td);
+            });
+
+            const td = document.createElement("td");
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.textContent = "編集";
+            button.addEventListener("click", () => startEdit(formation));
+
+            td.appendChild(button);
+            row.appendChild(td);
+            formationTable.appendChild(row);
+        });
+}
+
+// =====================================
+// 対応路線
+// =====================================
+
+function renderLines() {
+
+    lineCheckboxes.replaceChildren();
+
+    const companyId = Number(companySelect.value);
+
+    lines
+        .filter(line => line.company_id === companyId)
+        .forEach(line => {
+
+            const label = document.createElement("label");
+            label.className = "checkbox-item";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.value = line.id;
+
+            label.appendChild(checkbox);
+            label.appendChild(document.createTextNode(line.line_name));
+
+            lineCheckboxes.appendChild(label);
+        });
+}
+
+// =====================================
+// 編成編集
+// =====================================
+
+function startEdit(formation) {
+
+    editingId = formation.id;
+
+    companySelect.value = String(formation.company_id);
+    formationNumber.value = formation.formation_number;
+    trainTypeSelect.value = String(formation.type_id);
+
+    renderLines();
+
+    const linkedLineIds = formationLines
+        .filter(fl => fl.formation_id === formation.id)
+        .map(fl => fl.line_id);
+
+    lineCheckboxes.querySelectorAll("input").forEach(input => {
+        input.checked = linkedLineIds.includes(Number(input.value));
+    });
+
+    document.getElementById("formTitle").textContent = "編成の編集";
+
+    formationForm.scrollIntoView({ behavior: "smooth" });
+}
+
+// =====================================
+// 車両形式選択肢
+// =====================================
+
+function renderTrainTypes() {
+
+    trainTypeSelect.replaceChildren();
+    trainTypeSelect.add(new Option("車両形式を選択", ""));
+
+    trainTypes.forEach(type => {
+        trainTypeSelect.add(new Option(type.type_name, type.id));
+    });
+}
+
+// =====================================
+// 保存
+// =====================================
+
+formationForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+    if (busy) return;
+
+    busy = true;
+    saveButton.disabled = true;
+
+    const companyId = Number(companySelect.value);
+    const typeId = Number(trainTypeSelect.value);
+    const number = formationNumber.value.trim();
+
+    const selectedLineIds = [
+        ...lineCheckboxes.querySelectorAll("input:checked")
+    ].map(input => Number(input.value));
+
+    try {
+        if (!companyId || !typeId || !number) {
+            throw new Error("必須項目を入力してください。");
+        }
+
+        let formationId = editingId;
+
+        if (editingId) {
+            const { error } = await supabaseClient
+                .from("train_formations")
+                .update({
+                    company_id: companyId,
+                    type_id: typeId,
+                    formation_number: number
+                })
+                .eq("id", editingId);
+
+            if (error) throw error;
+
+        } else {
+            const { data, error } = await supabaseClient
+                .from("train_formations")
+                .insert({
+                    company_id: companyId,
+                    type_id: typeId,
+                    formation_number: number
+                })
+                .select("id")
+                .single();
+
+            if (error) throw error;
+            formationId = data.id;
+        }
+
+        // 既存の対応路線を削除
+        const { error: deleteError } = await supabaseClient
+            .from("formation_lines")
+            .delete()
+            .eq("formation_id", formationId);
+
+        if (deleteError) throw deleteError;
+
+        // 選択した路線を登録
+        if (selectedLineIds.length > 0) {
+            const { error: insertError } = await supabaseClient
+                .from("formation_lines")
+                .insert(
+                    selectedLineIds.map(lineId => ({
+                        formation_id: formationId,
+                        line_id: lineId
+                    }))
+                );
+
+            if (insertError) throw insertError;
+        }
+
+        resetForm();
+        await loadAll();
+
+        message.textContent = "編成情報を保存しました。";
+
+    } catch (error) {
+        console.error(error);
+        message.textContent = "保存に失敗しました：" + error.message;
+    } finally {
+        busy = false;
+        saveButton.disabled = false;
+    }
+});
+
+// =====================================
+// フォーム初期化
+// =====================================
+
+function resetForm() {
+
+    editingId = null;
+    formationForm.reset();
+
+    document.getElementById("formTitle").textContent = "編成の追加";
+
+    renderLines();
+}
+
+document.getElementById("cancelButton")
+    .addEventListener("click", resetForm);
+
+companySelect.addEventListener("change", renderLines);
+companyFilter.addEventListener("change", renderFormations);
+
+// =====================================
+// 初期化
+// =====================================
+
+initialize().then(() => {
+    renderTrainTypes();
+});
+
+</script>
+</body>
+</html>
